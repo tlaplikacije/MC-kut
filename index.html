@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<title>MC kut u sferi 6.2</title>
+<meta name="claude:search" content="MC kut u sferi: Escherov kut s tri plohe (šahovski pod, šahovski zid i kameni zid) usađen u planet iz kojeg je izrezana osmina. Stubišta po kojima se hoda u više smjerova gravitacije, prolazi kroz vrata, kroz lukove arkade isti kut okrenut, u boji.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#111;color:#f4efe4;font:16px/1.5 "Cormorant Garamond",Georgia,serif}
+canvas{display:block;width:100vw;height:100vh}
+#hud{position:fixed;left:12px;top:10px;pointer-events:none;background:rgba(20,16,12,.72);padding:4px 12px 6px;border-radius:3px}
+#hud b{font-size:26px;letter-spacing:.02em}
+#world{display:block;font-size:18px;font-style:italic;opacity:.9}
+#hint{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:rgba(20,16,12,.78);padding:6px 16px;border-radius:4px;font-size:19px;pointer-events:none;opacity:0;transition:opacity .3s;white-space:nowrap}
+#hint.on{opacity:1}
+#bar{position:fixed;right:16px;bottom:16px;display:flex;gap:6px}
+#bar button{font:600 17px "Cormorant Garamond",Georgia,serif;background:rgba(244,239,228,.92);color:#1d1812;border:1px solid #1d1812;border-radius:3px;min-width:44px;height:44px;padding:0 14px;cursor:pointer}
+#bar button.on{background:#1d1812;color:#f4efe4;border-color:#f4efe4}
+#bar button:focus-visible{outline:2px solid #e8b04a;outline-offset:2px}
+#keys{position:fixed;left:12px;bottom:16px;font-size:15px;pointer-events:none;background:rgba(20,16,12,.72);padding:4px 10px;border-radius:3px;max-width:60vw}
+#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(12,10,8,.62);cursor:pointer}
+#start div{background:#f4efe4;color:#1d1812;padding:28px 36px;max-width:560px;border:1px solid #1d1812;box-shadow:8px 8px 0 #1d1812}
+#start h1{margin:0 0 4px;font-size:44px;line-height:1.05}
+#start p{margin:8px 0;font-size:18px}
+#start .go{font-weight:700;font-size:22px;margin-top:16px}
+#start ul{margin:6px 0;padding-left:20px;font-size:17px}
+#info{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(12,10,8,.55)}
+#info.on{display:flex}
+#info div{background:#f4efe4;color:#1d1812;padding:26px 34px;border:1px solid #1d1812;box-shadow:8px 8px 0 #1d1812;font-size:19px;min-width:300px}
+#info h2{margin:0 0 10px;font-size:32px}
+#info p{margin:4px 0}
+#info button{margin-top:14px;font:600 17px "Cormorant Garamond",Georgia,serif;height:44px;padding:0 18px;background:#1d1812;color:#f4efe4;border:0;cursor:pointer}
+#load{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font-size:22px}
+#mobile{display:none;position:fixed;inset:0;pointer-events:none;z-index:5;touch-action:none}
+#stick{position:absolute;left:22px;bottom:24px;width:132px;height:132px;border:2px solid rgba(244,239,228,.65);border-radius:50%;background:rgba(20,16,12,.28);pointer-events:auto;touch-action:none}
+#nub{position:absolute;width:52px;height:52px;left:38px;top:38px;border-radius:50%;background:rgba(244,239,228,.78);border:2px solid #1d1812}
+#looktip{position:absolute;right:16px;bottom:28px;max-width:48vw;font:14px Georgia;color:#fff;background:#1d1812a8;padding:5px 9px;border-radius:4px;text-align:center;pointer-events:none}
+@media (pointer:coarse){#mobile{display:block}#keys{display:none}#bar{right:10px;top:10px;bottom:auto;flex-direction:column}#bar button{height:38px;min-width:42px;padding:0 8px;font-size:15px}#hud{max-width:60vw}#hud b{font-size:20px}#world{font-size:15px}#hint{bottom:170px;font-size:16px;max-width:80vw;white-space:normal;text-align:center}}
+body.flying #stick{display:none}
+#orbit{position:fixed;inset:0;display:none;touch-action:none;cursor:grab;z-index:4}
+#bar{z-index:7}
+body.orbit #orbit{display:block}
+body.orbit #stick{display:none}
+</style>
+</head>
+<body>
+<div id="load">Escherov kut se gradi…</div>
+<div id="mobile">
+  <div id="stick"><div id="nub"></div></div>
+  <div id="looktip">Povuci prstom za pogled, dvaput dodirni plohu za skok na nju</div>
+</div>
+<div id="hud"><b>MC kut u sferi 6.2</b><span id="world"></span></div>
+<div id="hint"></div>
+<div id="keys">WASD hodanje · miš gledanje · razmak skok · Shift trk · dvoklik teleport na bilo koju plohu · uz zid pogledaj gore i hodaj · padneš li s ruba, planet te privuče: u letu WASD upravlja, razmak diže · F slobodan let (kotačić miša naprijed i natrag, W i S gore i dolje, A i D lijevo i desno, Q i E okreću pogled lijevo i desno, miš gledanje, drži desni gumb i vuci prostor) · O kugla · R povratak · Esc pauza</div>
+<div id="bar"><button id="flyB" title="Slobodan let (tipka F)">Let</button><button id="orbB" title="Kugla: gledaj cijeli planet izvana i okreći ga (tipka O)">Kugla</button><button id="catB" title="Crna mačka: uključi ili isključi">Mačka</button><button id="liteB" title="Lagani prikaz za mobitel: bez sjena i obrisa">Lagano</button><button id="infoB" aria-label="Informacije">i</button></div>
+<div id="start"><div>
+<h1>MC kut u sferi</h1>
+<p>Escherov kut usađen u planet: od kocke su ostale tri plohe, šahovski pod, šahovski lijevi zid i kameni zid, a planet ih drži sa svih strana. Pločice idu do ruba planeta. Spiralno stubište visi naglavačke, a teleportom staneš na bilo koju plohu. Padneš li s ruba, planet te privuče: kružiš oko njega, malo upravljaš, sletiš i preko ruba ušetaš na pod ili zid.</p>
+<ul>
+<li><b>Dvoklik</b> na bilo koju plohu (ili tipka T za točku u sredini pogleda) i stojiš na njoj: ta ploha ti postane pod.</li>
+<li>Kad dođeš do zida ili stupa, pogledaj gore i hodaj dalje: zid postane pod.</li>
+<li>Donja vrata i mala vrata na vrhu okrenutog stubišta su spojena: kroz njih vidiš kamo vode i prolaziš bez skoka. U mala vrata možeš ući i sa stubišta i sa šahovskog poda.</li>
+<li>Iza četiri luka arkade i gornjeg prozora je isti kut, okrenut za pola kruga. Uđeš u luk i izađeš iz suprotnog luka, bez ikakvog skoka.</li>
+<li>Kroz vrata prolaziš u bilo kojem smjeru gravitacije, i kad stojiš na zidu.</li>
+<li><b>Kugla</b> (gumb ili tipka O): gledaš cijeli planet izvana kao u GLB pregledniku. Povuci za okretanje, kotačić ili dva prsta za približavanje, dva prsta pomiču pogled. Ponovno Kugla i vraćaš se gdje si stajao.</li>
+<li><b>Mačka</b> (gumb): crna mačka živi na tri plohe kuta. Kad dođeš na njezinu plohu, ode na drugu i skoči preko kuta.</li>
+<li><b>Let</b> (gumb ili tipka F): letiš kamo gledaš, kroz sve, bez gravitacije. Razmak diže, C spušta, Shift ubrzava. Drži desni gumb miša (na mobitelu dva prsta) i vuci: hvataš prostor i povlačiš se kroz njega, raširiš li prste, približiš se. Pusti u pokretu i nastaviš klizati. Kad ugasiš let, planet te privuče i sletiš.</li>
+<li>Novi par vrata: pod ispod glavnog stubišta (iz okrenutog svijeta to je kraj stubišta) i vrata na šahovskom zidu ispod okrenutog odmorišta.</li>
+</ul>
+<p class="go">Dodirni za ulazak</p>
+</div></div>
+<div id="info"><div>
+<h2>MC kut u sferi</h2>
+<p>Verzija 6.2</p>
+<p>Datum: 16. 12. 2026.</p>
+<p>Autor: Toni Lončar</p>
+<p>Kontakt: TLaplikacije@gmail.com</p>
+<p>© 2026 Toni Lončar · CC BY-NC</p>
+<button id="infoX">Zatvori</button>
+</div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+{
+const $=id=>document.getElementById(id);
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const L=12;
+// ---------- inverted spiral-stair cluster ----------
+// The spiral stair, its landing, the straight stair beside it and their two doors
+// are built in their original place and rotated half a turn about the x axis:
+// x stays, y' = 12 - y, z' = 18 - z. Everything built inside flipped(...) goes through flipPoint.
+const FLIP_Q=new THREE.Quaternion().setFromAxisAngle(V(1,0,0),Math.PI);
+let localFlip=false;
+function flipped(fn){localFlip=true;try{fn();}finally{localFlip=false;}}
+const flipXYZ=(x,y,z)=>V(x,12-y,18-z);
+const flipPoint=p=>localFlip?flipXYZ(p.x,p.y,p.z):p.clone();
+const flipNormal=n=>localFlip?V(n.x,-n.y,-n.z):V(n.x,n.y,n.z);
+const flipQ=q=>localFlip?FLIP_Q.clone().multiply(q):q.clone();
+const flipBox=(x0,y0,z0,x1,y1,z1)=>localFlip?[x0,12-y1,18-z1,x1,12-y0,18-z0]:[x0,y0,z0,x1,y1,z1];
+// rotate a finished BufferGeometry (used for door frames built with mapGeo)
+function flipGeometry(g){const p=g.attributes.position,n=g.attributes.normal;
+  for(let i=0;i<p.count;i++)p.setXYZ(i,p.getX(i),12-p.getY(i),18-p.getZ(i));
+  if(n)for(let i=0;i<n.count;i++)n.setXYZ(i,n.getX(i),-n.getY(i),-n.getZ(i));
+  g.computeBoundingBox();g.computeBoundingSphere();return g;}
+function addColumn(p,h,r){COLS.push({p:flipPoint(p),h,r,q:flipQ(UPQ.y)});}
+
+
+// ---------- uniforms & materials ----------
+const U={uMode:{value:0},uTime:{value:0},uFx:{value:1},uPR:{value:15}};
+const NOISE=`
+float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+1.),f.x),f.y);}
+float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*vn(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
+`;
+const HATCH=`
+float hset(vec2 uv,float ang,float freq,float th){
+ vec2 d=vec2(cos(ang),sin(ang));
+ float v=dot(uv,d)*freq+.35*vn(uv*1.3+ang*3.);
+ float w=fwidth(v);
+ float f=abs(fract(v)-.5)*2.;
+ float l=1.-smoothstep(th-w,th+w,f);
+ return mix(l,th,clamp(w*1.6-.35,0.,1.));
+}
+vec3 hatch(float L,vec2 uv,float a0){
+ float ink=0.;
+ ink=max(ink,hset(uv,a0,11.,clamp((.8-L)*.75,0.,.45)));
+ ink=max(ink,hset(uv,a0+1.25,11.,clamp((.52-L)*1.,0.,.55)));
+ ink=max(ink,hset(uv,a0+.6,16.,clamp((.3-L)*1.4,0.,.65)));
+ ink=max(ink,smoothstep(.1,.0,L));
+ return mix(vec3(.968,.958,.935),vec3(.05,.045,.04),ink);
+}
+`;
+function makeMat(id,nocut){
+  const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.92,metalness:0,side:THREE.DoubleSide});
+  m.defines=nocut?{MATID:id,NOCUT:1}:{MATID:id};
+  m.customProgramCacheKey=()=>'ek'+id+(nocut?'n':'');
+  m.onBeforeCompile=s=>{
+    s.uniforms.uMode=U.uMode;s.uniforms.uPR=U.uPR;
+    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\ncentroid varying vec3 vWP;varying vec3 vWN;')
+     .replace('#include <project_vertex>',`#include <project_vertex>
+      vec4 ekp=vec4(transformed,1.);vec3 ekn=objectNormal;
+      #ifdef USE_INSTANCING
+       ekp=instanceMatrix*ekp;ekn=mat3(instanceMatrix)*ekn;
+      #endif
+      vWP=(modelMatrix*ekp).xyz;vWN=normalize(mat3(modelMatrix)*ekn);`);
+    s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+uniform int uMode;centroid varying vec3 vWP;varying vec3 vWN;
+${NOISE}${HATCH}
+uniform float uPR;
+// true for a point of the three floors whose tile (chess .75 m, stone block 1 x .5 m, staggered) lies outside the planet
+// 5.6.1: the two floor doors are real holes in the chess floor slab
+bool doorHole(vec3 p){return p.y>-.52&&p.y<.005&&abs(p.x-7.)<.75&&((p.z>3.5&&p.z<6.)||(p.z>7.3334&&p.z<9.8334));}
+bool cutOut(vec3 p){vec2 q,t=vec2(.75);float off=0.;p.z=abs(p.z);
+ if(p.y<.02&&p.y>-.52)q=p.xz;else if(p.x<.02&&p.x>-.52)q=p.zy;
+ else if(p.z<.02){q=p.xy;t=vec2(1.,.5);off=.5*mod(floor(q.y/.5),2.);}else return false;
+ vec2 id=floor((q+vec2(off,0.))/t);vec2 c=(id+.5)*t-vec2(off,0.);
+ return length(c)>uPR;}
+vec2 fuv(vec3 p,vec3 n,out float ang){vec3 a=abs(n);
+ if(a.x>=a.y&&a.x>=a.z){ang=.62;return p.zy;}
+ if(a.y>=a.z){ang=1.25;return p.xz;}
+ ang=2.2;return p.xy;}
+vec3 albedo(vec3 p,vec3 n){float an;vec2 uv=fuv(p,n,an);
+#if MATID==1
+ vec2 c=floor(uv/.75);float k=mod(c.x+c.y,2.);
+ vec3 v=mix(vec3(.93,.89,.80),vec3(.09,.075,.065),k);v*=.9+.12*fbm(uv*2.5);return v;
+#elif MATID==2
+ vec2 q=uv/vec2(1.,.5);q.x+=.5*mod(floor(q.y),2.);vec2 f=fract(q);vec2 id=floor(q);
+ float m=min(min(f.x,1.-f.x),min(f.y,1.-f.y)*.5);float mort=smoothstep(.006,.022,m);
+ float v=.82+.2*h21(id)+.16*(fbm(uv*3.5)-.5);return vec3(.86,.74,.58)*v*mix(.55,1.,mort);
+#elif MATID==4
+ return vec3(.32,.19,.10)*(.85+.3*fbm(uv*vec2(14.,1.5)));
+#elif MATID==8
+ return vec3(.96,.93,.86)*(.95-.06*fbm(uv*6.));
+#elif MATID==9
+ return vec3(.66,.10,.08);
+#elif MATID==10||MATID==11
+ vec3 rk=vec3(.52+.24*(fbm(uv*.25)-.5)+.1*(fbm(uv*1.7)-.5))*vec3(1.,.86,.70);
+ #if MATID==11
+ rk*=.55;
+ #endif
+ return rk;
+#elif MATID==3
+ return vec3(.94,.89,.79)*(.96+.09*(fbm(uv*1.8)-.5));
+#else
+ return vec3(.88,.83,.74)*(.96+.1*(fbm(uv*1.8)-.5));
+#endif
+}`)
+    .replace('#include <color_fragment>','#include <color_fragment>\n #if MATID==1\n if(doorHole(vWP))discard;\n #endif\n #if MATID<10 && !defined(NOCUT)\n if(cutOut(vWP))discard;\n #elif MATID==11\n if(!cutOut(vWP))discard;\n #endif\n diffuseColor.rgb*=albedo(vec3(vWP.xy,abs(vWP.z)),normalize(vWN));')
+    .replace('#include <dithering_fragment>',`#include <dithering_fragment>
+ if(uMode==0){float an;vec3 nn=normalize(vWN);vec2 uv=fuv(vWP,nn,an);
+  float Lm=pow(max(dot(gl_FragColor.rgb,vec3(.299,.587,.114)),0.),1./2.2);
+  #if MATID==9
+   gl_FragColor.rgb=vec3(.7,.08,.06);
+  #else
+   gl_FragColor.rgb=hatch(Lm,uv,an);
+  #endif
+ }`);
+  };
+  return m;
+}
+const MAT={chess:makeMat(1),stone:makeMat(2),plaster:makeMat(3),ceil:makeMat(3),step:makeMat(5),terr:makeMat(5,true),rail:makeMat(4),carved:makeMat(8),red:makeMat(9),rock:makeMat(10),rockCap:makeMat(11)};
+const dark=new THREE.MeshBasicMaterial({color:0x0a0908,side:THREE.DoubleSide});
+const ink=new THREE.MeshBasicMaterial({color:0x0c0b0a});
+const skyMat=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,
+ vertexShader:`varying vec3 vWP;void main(){vec4 w=modelMatrix*vec4(position,1.);vWP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+ fragmentShader:`uniform int uMode;uniform float uTime;varying vec3 vWP;${NOISE}
+ void main(){vec3 d=normalize(vWP-cameraPosition);
+  vec2 sp=vec2(atan(d.z,d.x)*1.6,asin(clamp(d.y,-1.,1.))*2.6);
+  float c=fbm(sp*1.4+vec2(uTime*.012,0.));c=smoothstep(.42,.78,c);
+  float sh=fbm(sp*2.8+3.1);
+  vec3 sky=mix(vec3(.80,.86,.93),vec3(.42,.62,.86),clamp(d.y,0.,1.));
+  vec3 col=mix(sky,vec3(1.,.99,.97)-.14*sh*c,c*.9);
+  if(uMode==0){float e=fbm(sp*1.4+vec2(uTime*.012,0.));
+   float line=1.-smoothstep(.0,.025,abs(e-.47));
+   float hl=step(.5,fract((vWP.x+vWP.y+vWP.z)*9.))*(1.-c)*.25;
+   col=mix(vec3(.968,.958,.935),vec3(.08),max(line*.9,hl));}
+  if(uMode!=0)col=pow(col,vec3(2.2));
+  gl_FragColor=vec4(col,1.);}`});
+// ---------- geometry buckets ----------
+const BK={};const COL=[];
+function bk(m){return BK[m]||(BK[m]={p:[],n:[],i:[]})}
+const _a=new THREE.Vector3(),_b=new THREE.Vector3(),_c=new THREE.Vector3();
+function quad(m,a,b,c,d,n){const g=bk(m);const o=g.p.length/3;
+  _a.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]);_b.set(c[0]-a[0],c[1]-a[1],c[2]-a[2]);_c.crossVectors(_a,_b);
+  const nn=flipNormal(V(n[0],n[1],n[2]));
+  const vs0=_c.x*n[0]+_c.y*n[1]+_c.z*n[2]>=0?[a,b,c,d]:[a,d,c,b];
+  const vs=vs0.map(v=>flipPoint(V(v[0],v[1],v[2])));
+  for(const v of vs){g.p.push(v.x,v.y,v.z);g.n.push(nn.x,nn.y,nn.z);}
+  g.i.push(o,o+1,o+2,o,o+2,o+3);}
+function box(m,x0,y0,z0,x1,y1,z1,col=true){
+  quad(m,[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1],[1,0,0]);
+  quad(m,[x0,y0,z0],[x0,y1,z0],[x0,y1,z1],[x0,y0,z1],[-1,0,0]);
+  quad(m,[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1],[0,1,0]);
+  quad(m,[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],[0,-1,0]);
+  quad(m,[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],[0,0,1]);
+  quad(m,[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],[0,0,-1]);
+  if(col)COL.push(flipBox(x0,y0,z0,x1,y1,z1));}
+function cbox(x0,y0,z0,x1,y1,z1){COL.push(flipBox(x0,y0,z0,x1,y1,z1));}
+// polygon prism helper (top/bottom polygons given as arrays of [x,z]) at heights
+function prism(m,poly,y0,y1){const n=poly.length;
+  const g=bk(m);
+  // top fan
+  for(let k=1;k<n-1;k++){tri(m,[poly[0][0],y1,poly[0][1]],[poly[k][0],y1,poly[k][1]],[poly[k+1][0],y1,poly[k+1][1]],[0,1,0]);
+    tri(m,[poly[0][0],y0,poly[0][1]],[poly[k][0],y0,poly[k][1]],[poly[k+1][0],y0,poly[k+1][1]],[0,-1,0]);}
+  for(let k=0;k<n;k++){const a=poly[k],b=poly[(k+1)%n];const nx=b[1]-a[1],nz=-(b[0]-a[0]);const l=Math.hypot(nx,nz)||1;
+    quad(m,[a[0],y0,a[1]],[b[0],y0,b[1]],[b[0],y1,b[1]],[a[0],y1,a[1]],[nx/l,0,nz/l]);}}
+function tri(m,a,b,c,n){const g=bk(m);const o=g.p.length/3;
+  _a.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]);_b.set(c[0]-a[0],c[1]-a[1],c[2]-a[2]);_c.crossVectors(_a,_b);
+  const vs=_c.x*n[0]+_c.y*n[1]+_c.z*n[2]>=0?[a,b,c]:[a,c,b];
+  const nn=flipNormal(V(n[0],n[1],n[2]));
+  for(const v0 of vs){const v=flipPoint(V(v0[0],v0[1],v0[2]));g.p.push(v.x,v.y,v.z);g.n.push(nn.x,nn.y,nn.z);}
+  g.i.push(o,o+1,o+2);}
+function floorPoly(m,pts,y0,y1){const c=pts.map(p=>new THREE.Vector2(p[0],p[1]));if(THREE.ShapeUtils.isClockWise(c))c.reverse();
+  const tris=THREE.ShapeUtils.triangulateShape(c,[]);
+  for(const t of tris){const [a,b,e]=t.map(i=>c[i]);tri(m,[a.x,y1,a.y],[b.x,y1,b.y],[e.x,y1,e.y],[0,1,0]);tri(m,[a.x,y0,a.y],[b.x,y0,b.y],[e.x,y0,e.y],[0,-1,0]);}
+  for(let k=0;k<c.length;k++){const a=c[k],b=c[(k+1)%c.length];const nx=b.y-a.y,nz=-(b.x-a.x);const l=Math.hypot(nx,nz)||1;
+    quad(m,[a.x,y0,a.y],[b.x,y0,b.y],[b.x,y1,b.y],[a.x,y1,a.y],[nx/l,0,nz/l]);}}
+// instanced things
+const BAL=[];const RAILS=[];const COLS=[];
+const UPQ={y:new THREE.Quaternion(),z:new THREE.Quaternion().setFromAxisAngle(V(1,0,0),Math.PI/2),x:new THREE.Quaternion().setFromAxisAngle(V(0,0,1),-Math.PI/2)};
+const UPV={y:V(0,1,0),z:V(0,0,1),x:V(1,0,0)};
+function bal(p,up='y',h=.9){BAL.push({p:flipPoint(p),up,h,q:flipQ(UPQ[up])});}
+function rail(p0,p1,t=.07){RAILS.push({p0:flipPoint(p0),p1:flipPoint(p1),t});}
+// a railing: posts between feet points a->b (each with its own up height), handrail on top
+function railing(feet,up='y',h=.92,every=1){const u=UPV[up];
+  feet.forEach((f,i)=>{if(i%every===0)bal(f,up,h-.04);});
+  for(let i=0;i<feet.length-1;i++)rail(feet[i].clone().addScaledVector(u,h),feet[i+1].clone().addScaledVector(u,h),.075);
+}
+function linePts(a,b,step){const n=Math.max(1,Math.round(a.distanceTo(b)/step));const r=[];for(let i=0;i<=n;i++)r.push(a.clone().lerp(b,i/n));return r;}
+
+// ---------- the cube ----------
+// ---------- the corner in the sphere ----------
+// The room keeps only its three floors (chess floor, chess left wall, stone wall). They sit in a
+// planet of radius PR centred on the corner; one eighth of the planet is cut away. The floors run
+// out towards the planet's edge in whole tiles: a tile stays when its centre lies inside PR.
+const PR=15;
+// slabs reach a little past PR, so their outer edges always fall on cut tiles
+const PS=PR+.4;
+box('chess',0,-.5,0,PS,0,PS,false);
+box('chess',-.5,0,0,0,PS,PS,false);
+// collision for the stepped floors, one strip per row of tiles
+{const t=.75;
+ for(let j=0;j*t<PR;j++){const c=(j+.5)*t;let n=0;while(Math.hypot((n+.5)*t,c)<=PR)n++;if(!n)continue;
+  cbox(0,-.5,j*t,n*t,0,(j+1)*t);          // floor: rows along z
+  cbox(-.5,j*t,0,0,(j+1)*t,n*t);}         // left wall: rows along y
+ // the stone wall's own collision is built after the arcade (it needs the openings)
+}
+
+ // ---------- stair A: D/S, run -z, x 6..8 ----------
+const FT=.5;// floor thickness (the chess floor slab is .5 thick, like the chess wall)
+const R3=1/3;
+// 5.6.1: the floor doors have the floor's thickness: stone jambs down to the middle of the slab, where the door plane lies;
+// the other half is the far door's jamb, so the whole passage is one floor thick
+for(const z0 of [3.5,7+R3]){const z1=z0+2.5,t=.06;box('stone',6.25-t,-FT/2,z0-t,6.25,-.001,z1+t,false);box('stone',7.75,-FT/2,z0-t,7.75+t,-.001,z1+t,false);
+ box('stone',6.25,-FT/2,z0-t,7.75,-.001,z0,false);box('stone',6.25,-FT/2,z1,7.75,-.001,z1+t,false);}
+for(let i=0;i<12;i++){const z0=7-(i+1)*R3,z1=7-i*R3,top=(i+1)*R3,bot=Math.max(0,top-.55);
+  box('step',6,bot,z0,8,top,z1);
+  cbox(6,top,z0,6.12,top+1,z1);cbox(7.88,top,z0,8,top+1,z1);}
+for(const x of[6.07,7.93]){const f=[];for(let i=0;i<12;i++)f.push(V(x,(i+1)*R3,7-(i+.5)*R3));f.push(V(x,4,2.94));railing(f);}
+// ---------- balcony D (y=4) with arcade on the north wall ----------
+box('plaster',3.5,3.45,0,12,4,3);// 6.2: underside level with the main stair's top step (was 3.6: a 15 cm step for world T)
+box('carved',3.5,3.45,2.9,12,3.6,3.05,false);
+// the space under the balcony right of the main stair is closed by two stone walls:
+// a rectangle under the balcony edge and a triangle under the side of the stair
+box('stone',8,0,2.85,L,3.45,3.0);
+{// the wall beside stair A: its top follows the outer corners of the steps (y = 7 - z), flat under the balcony edge
+ const t=.15,x0=8,x1=8+t,yT=3.45,za=3,zb=7,zc=7-yT;
+ const A=(x)=>[x,0,za],B=(x)=>[x,0,zb],C=(x)=>[x,yT,zc],Dd=(x)=>[x,yT,za];
+ quad('stone',A(x0),B(x0),C(x0),Dd(x0),[-1,0,0]);quad('stone',A(x1),B(x1),C(x1),Dd(x1),[1,0,0]);
+ quad('stone',B(x0),B(x1),C(x1),C(x0),[0,Math.SQRT1_2,Math.SQRT1_2]);
+ quad('stone',C(x0),C(x1),Dd(x1),Dd(x0),[0,1,0]);
+ quad('stone',A(x0),A(x1),Dd(x1),Dd(x0),[0,0,-1]);
+ for(let k=0;k<24;k++){const z0=za+k*(zb-za)/24,z1=z0+(zb-za)/24;cbox(x0,0,z0,x1,Math.min(yT,7-z1)+.1,z1);}}
+{const f1=linePts(V(5.2,4,2.94),V(6.07,4,2.94),.29),f2=linePts(V(7.93,4,2.94),V(11.95,4,2.94),.32),f3=linePts(V(3.56,4,.06),V(3.56,4,2.94),.32);
+ railing(f1);railing(f2);railing(f3);
+ cbox(5.14,4,2.86,6,5,3);cbox(8,4,2.86,12,5,3);cbox(3.5,4,0,3.62,5,3);}
+const AR={x0:3.6,x1:12,y0:4,y1:8.2,cs:[4.55,6.7,8.85,11],hw:.7,spring:6.55};
+{const sh=new THREE.Shape();sh.moveTo(AR.x0,AR.y0);sh.lineTo(AR.x1,AR.y0);sh.lineTo(AR.x1,AR.y1);sh.lineTo(AR.x0,AR.y1);sh.lineTo(AR.x0,AR.y0);
+ const holes=[];
+ for(const c of AR.cs){const h=new THREE.Path();h.moveTo(c-AR.hw,AR.y0);h.lineTo(c+AR.hw,AR.y0);h.lineTo(c+AR.hw,AR.spring);h.absarc(c,AR.spring,AR.hw,0,Math.PI,false);h.lineTo(c-AR.hw,AR.y0);sh.holes.push(h);
+  const s2=new THREE.Shape();s2.moveTo(c-AR.hw,AR.y0);s2.lineTo(c+AR.hw,AR.y0);s2.lineTo(c+AR.hw,AR.spring);s2.absarc(c,AR.spring,AR.hw,0,Math.PI,false);holes.push(s2);}
+ const g=new THREE.ExtrudeGeometry(sh,{depth:.45,bevelEnabled:false,curveSegments:16});
+ var arcadeGeo=g, nicheGeo=new THREE.ShapeGeometry(holes,16);
+ // collision: top band and piers
+ cbox(AR.x0,7.3,0,AR.x1,AR.y1,.45);
+ const edges=[AR.x0,...AR.cs.flatMap(c=>[c-AR.hw,c+AR.hw]),AR.x1];
+ for(let k=0;k<edges.length;k+=2)cbox(edges[k],AR.y0,0,edges[k+1],AR.y1,.45);
+  // string course under the arcade
+ box('carved',AR.x0,7.25,.45,AR.x1,7.42,.6,false);
+}
+// ---------- the stone wall: one plane z=0 shared by the room and its mirror image ----------
+// its openings (the four arches and the high window) go right through to the mirrored room
+const WALLHOLES=[...AR.cs.map(c=>[c-AR.hw,c+AR.hw,AR.y0,AR.spring+AR.hw,true])];   // the high window is gone (2.8)
+const WALLCOL=[];
+{for(let j=0;j*.5<PR;j++){const y0=j*.5,y1=y0+.5,yc=y0+.25,off=(j%2)*.5;let i=0,ext=0;
+  while(Math.hypot(i+.5-off,yc)<=PR){ext=i+1-off;i++;}if(ext<=0)continue;
+  let segs=[[0,ext]];
+  for(const h of WALLHOLES)if(y1>h[2]&&y0<h[3]){const n=[];for(const g of segs){if(h[0]>g[0])n.push([g[0],Math.min(g[1],h[0])]);if(h[1]<g[1])n.push([Math.max(g[0],h[1]),g[1]]);}segs=n.filter(g=>g[1]-g[0]>.01);}
+  for(const g of segs)WALLCOL.push([g[0],y0,-.03,g[1],y1,.03]);}}
+// ---------- spiral stair D (stone), centre (2.4,7.6) ----------
+const SP={cx:2.4,cz:7.6,r0:.17,r1:1.6,n:18,top:60};const SP_OUT=[];
+flipped(()=>{
+{const deg=Math.PI/180;const hp=[];
+ for(let k=1;k<=SP.n;k++){const th=(k===SP.n?45:SP.top-(SP.n-k)*30)*deg;const top=k*R3;
+  const poly=[];const a0=th-17*deg,a1=th+17*deg;
+  for(let s=0;s<=4;s++){const a=a0+(a1-a0)*s/4;poly.push([SP.cx+SP.r1*Math.cos(a),SP.cz+SP.r1*Math.sin(a)]);}
+  for(let s=4;s>=0;s--){const a=a0+(a1-a0)*s/4;poly.push([SP.cx+SP.r0*Math.cos(a),SP.cz+SP.r0*Math.sin(a)]);}
+  const NEWK=k>=15&&k<SP.n;// 4.7: the last three steps are built below, fanning out to the end of the wall
+  if(k<SP.n&&!NEWK)prism('step',poly,top-.2,top);
+  if(!NEWK)for(const r of(k===14?[.95,1.35]:[.55,.95,1.35])){const x=SP.cx+r*Math.cos(th),z=SP.cz+r*Math.sin(th);cbox(x-.21,top-.08,z-.21,x+.21,top,z+.21);}
+  const px=SP.cx+1.5*Math.cos(th),pz=SP.cz+1.5*Math.sin(th);if(!NEWK)bal(V(px,top,pz),'y',.88);
+  const qx=SP.cx+1.64*Math.cos(th),qz=SP.cz+1.64*Math.sin(th);if(k<SP.n&&!NEWK)cbox(qx-.12,top,qz-.12,qx+.12,top+1,qz+.12);
+  hp.push(V(px,top+.92,pz));
+  if(k<SP.n&&!NEWK)SP_OUT.push({x:px,z:pz,top,qx,qz});}
+ for(let i=0;i<hp.length-1;i++)rail(hp[i],hp[i+1],.08);
+
+ addColumn(V(SP.cx,0,SP.cz),12,1);cbox(SP.cx-.17,0,SP.cz-.17,SP.cx+.17,12,SP.cz+.17);}
+});
+// the spiral's outer railing also on the other face of its steps (world D side), right over the existing one
+{const pts=SP_OUT.map(o=>V(o.x,12-o.top+.2,18-o.z));
+ for(const p of pts)bal(p,'y',.88);
+ for(let i=0;i<pts.length-1;i++)rail(pts[i].clone().setY(pts[i].y+.92),pts[i+1].clone().setY(pts[i+1].y+.92),.08);
+ for(const o of SP_OUT)cbox(o.qx-.12,12-o.top+.2,18-o.qz-.12,o.qx+.12,12-o.top+1.2,18-o.qz+.12);}
+// 4.7: the last three steps leave the circle and fan out to the end of the wall on the landing top
+{const d=Math.PI/180,cx=SP.cx,cz=18-SP.cz,a=43*d;
+ const I0=[cx+.17*Math.cos(a),cz+.17*Math.sin(a)],O0=[cx+1.6*Math.cos(a),cz+1.6*Math.sin(a)],I1=[3.57,9.41],O1=[5.0,9.41];
+ const L=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];
+ for(let j=1;j<=3;j++){const t0=(j-1)/3,t1=j/3,k=14+j,y=12-k*R3;
+  const poly=[L(I0,I1,t0),L(O0,O1,t0),L(O0,O1,t1),L(I0,I1,t1)];prism('step',poly,y,y+.2);
+  for(const u of[.25,.5,.75])for(const w of[.15,.4,.65,.9]){const q=L(L(I0,I1,t0+(t1-t0)*u),L(O0,O1,t0+(t1-t0)*u),w);
+   cbox(q[0]-.14,y,q[1]-.14,q[0]+.14,y+.2,q[1]+.14);}}}
+// 5.3: the spiral goes on below the landing: from the landing's edge by the chess wall, round the same column, down to the floor
+{const d=Math.PI/180,cx=SP.cx,cz=18-SP.cz,r0=.17,r1=1.6;
+ for(let k=1;k<=18;k++){const th=(160-27*k)*d,top=6.25-k*R3,a0=th-15.5*d,a1=th+15.5*d,poly=[];// 5.5: 27 degrees a step (was 30): a little more headroom under the landing
+  for(let s=0;s<=4;s++){const a=a0+(a1-a0)*s/4;poly.push([cx+r1*Math.cos(a),cz+r1*Math.sin(a)]);}
+  for(let s=4;s>=0;s--){const a=a0+(a1-a0)*s/4;poly.push([cx+r0*Math.cos(a),cz+r0*Math.sin(a)]);}
+  prism('step',poly,top-.2,top);
+  for(const r of[.4,.75,1.1,1.42])for(const da of[-9,0,9]){const x=cx+r*Math.cos(th+da*d),z=cz+r*Math.sin(th+da*d);cbox(x-.14,top-.2,z-.14,x+.14,top,z+.14);}}}
+// ---------- terrace at the top of the spiral: from the last step round the column and out onto the planet ----------
+// top at y 12.05 (one step above the last one); the path runs from the column to where the planet's surface
+// comes up to the same height, and a little into it
+const TER=(()=>{const C=new THREE.Vector2(SP.cx,18-SP.cz),top=12.05,hw=.8;
+  const R2=PR*PR-top*top,P1=new THREE.Vector2(-1.2,Math.sqrt(R2-1.44)),d=P1.clone().sub(C).normalize();
+  const cd=C.dot(d),sEnd=-cd-Math.sqrt(cd*cd-(C.lengthSq()-R2));
+  return {C,d,n:new THREE.Vector2(-d.y,d.x),top,hw,sEnd};})();
+{const {C,d,n,top,hw,sEnd}=TER,deg=Math.PI/180,R=SP.r1,a0=105,ad=Math.atan2(d.y,d.x)/deg,da=Math.asin(hw/R)/deg;
+ const at=(a,r)=>[C.x+r*Math.cos(a*deg),C.y+r*Math.sin(a*deg)];
+ const pathEnd=sEnd+.6,L=V2=>[V2.x,V2.y];
+ const pl0=C.clone().addScaledVector(n,hw).addScaledVector(d,Math.sqrt(R*R-hw*hw)),pr0=C.clone().addScaledVector(n,-hw).addScaledVector(d,Math.sqrt(R*R-hw*hw));
+ const pl1=C.clone().addScaledVector(n,hw).addScaledVector(d,pathEnd),pr1=C.clone().addScaledVector(n,-hw).addScaledVector(d,pathEnd);
+ // which side of the path is the arc side (towards 105 degrees)
+ const arcA=ad-da,arcB=ad+da;   // the two points where the path leaves the circle
+ const pts=[[C.x,C.y]];
+ const toArc=(a)=>{a=((a%360)+360)%360;return a;};
+ // arc from 105 degrees to the nearer path edge, then out along the path and back
+ const e1=toArc(arcB)<toArc(arcA)?arcB:arcA,e2=e1===arcA?arcB:arcA;
+ for(let a=a0;a<=toArc(e1)+.01;a+=8)pts.push(at(Math.min(a,toArc(e1)),R));pts.push(at(toArc(e1),R));
+ const sideA=C.clone().sub(new THREE.Vector2(...at(toArc(e1),R))).dot(n)<0?[pl0,pl1,pr1,pr0]:[pr0,pr1,pl1,pl0];
+ pts.push(L(sideA[1]),L(sideA[2]),L(sideA[3]));
+ floorPoly('terr',pts,top-.25,top);
+ // collision: strips along the path and boxes over the round part
+ const dir3=V(d.x,0,d.y),nor3=V(n.x,0,n.y),c3=V(C.x,0,C.y);
+ for(let s=.3;s<pathEnd;s+=.3)for(let l=-hw;l<hw;l+=.4){/* 5.5: from .3, before right round the column over the steps below */const p=c3.clone().addScaledVector(dir3,s+.15).addScaledVector(nor3,l+.2);cbox(p.x-.22,top-.25,p.z-.22,p.x+.22,top,p.z+.22);}
+ for(let a=a0;a<=toArc(e1);a+=10)for(const r of[.45,.95,1.4]){const q=at(a,r);cbox(q[0]-.25,top-.25,q[1]-.25,q[0]+.25,top,q[1]+.25);}
+ // railings: the round edge, the radial edge on the far side, both sides of the path (open at the planet end)
+ const rl=(ps)=>{railing(ps);for(const q of ps)cbox(q.x-.07,top,q.z-.07,q.x+.07,top+1,q.z+.07);};
+ const arcPts=[];for(let a=a0+6;a<toArc(e1);a+=9)arcPts.push(V(...[at(a,R-.06)].map(q=>[q[0],top,q[1]])[0]));arcPts.push(V(...[at(toArc(e1),R-.06)].map(q=>[q[0],top,q[1]])[0]));
+ const sA0=sideA[0],sA1=sideA[1],sB0=sideA[3],sB1=sideA[2],ins=(v,w)=>v.clone().addScaledVector(w.clone().sub(C).dot(n)>0?n:n.clone().negate(),-.06);
+ const P3=v=>V(v.x,top,v.y),stop=sEnd-.25;
+ const lim=(v0,v1)=>{const a=C.clone().addScaledVector(d,stop).sub(v0).dot(d);return v0.clone().addScaledVector(d,Math.max(0,a));};
+ const sideNear=linePts(P3(ins(sA0,sA0)),P3(ins(lim(sA0,sA1),sA0)),.3);
+ rl([...arcPts,...sideNear]);
+ const sideFar=linePts(P3(ins(sB0,sB0)),P3(ins(lim(sB0,sB1),sB0)),.3);
+ const rad=linePts(V(C.x,top,C.y),P3(sB0),.3);
+ rl([...rad.slice(1,-1),...sideFar]);}
+flipped(()=>{
+// landing at y=6
+box('plaster',0,5.75,9.15,5.2,6,12);
+{const d=Math.PI/180,cx=SP.cx,cz=SP.cz,a0=200*d,a1=80*d;
+ const wz=cz+Math.tan(a0)*(0-cx);
+ const pts=[[0,9.15],[0,wz]];for(let a=200;a>=43;a-=(a>50?10:7))pts.push([cx+.19*Math.cos(a*d),cz+.19*Math.sin(a*d)]);
+ pts.push([cx+1.6*Math.cos(43*d),cz+1.6*Math.sin(43*d)],[cx+1.6*Math.cos(43*d),8.59],[5.2,8.59],[5.2,9.15]);
+ floorPoly('plaster',pts,5.75,6);
+ cbox(0,5.75,7.45,2.25,6,9.15);cbox(0,5.75,wz+.15,1.2,6,7.45);cbox(2.25,5.75,8.3,2.7,6,9.15);
+}
+cbox(3.55,5.75,8.59,5.2,6,9.15);
+{const p0=V(SP.cx+1.5*Math.cos(Math.PI/4),6,SP.cz+1.5*Math.sin(Math.PI/4)),p1=V(5.14,6,p0.z),b=linePts(p0,p1,.3).slice(1),c=linePts(p1,V(5.14,6,11.95),.3);
+ rail(p0.clone().setY(6.92),b[0].clone().setY(6.92),.075);railing(b);railing(c);cbox(p0.x,6,p0.z-.07,5.2,7,p0.z+.07);cbox(5.06,6,p0.z-.07,5.2,7,12);}
+// the open edge of the landing from the wall to the spiral column gets a railing on its underside (world T)
+{const d=Math.PI/180,wz=SP.cz+Math.tan(200*d)*(0-SP.cx);
+ const pts=linePts(V(.06,6,wz+.05),V(SP.cx+.36*Math.cos(200*d),6,SP.cz+.36*Math.sin(200*d)),.3);
+ railing(pts.map(q=>q.clone().setY(6)),'y');for(const q of pts)cbox(q.x-.08,6,q.z-.08,q.x+.08,7,q.z+.08);}
+// ---------- stair 4: Z/D, run -x from x=4 (y=6) to x=0 (y=10), z 10.5..12 ----------
+// 4.4: shorter (9 steps from x=3): it meets the wall between the small door and the black door above it
+for(let i=0;i<9;i++){const x0=3-(i+1)*R3,x1=3-i*R3,top=6+(i+1)*R3;box('step',x0,top-.45,9.3,x1,top,10.8);
+  cbox(x0,top,9.3,x1,top+1,9.42);}
+{const f=[];for(let i=0;i<9;i++)f.push(V(3-(i+.5)*R3,6+(i+1)*R3,9.37));railing(f);
+  // Exposed outer edge: continue the landing guardrail horizontally,
+  // then join it to the sloping stair-flight rail (as marked by the user).
+
+  // Add the missing guardrail on the formerly wall-side edge of the inverted flight.
+  // It is now exposed, so it receives the same balusters and handrail as the opposite side.
+  const fOuter=[];for(let i=0;i<9;i++)fOuter.push(V(3-(i+.5)*R3,6+(i+1)*R3,10.73));
+  railing(fOuter);
+}
+});
+// ---------- stair 5: S/Z, up +z, run -x from x=4 to 0, y 8.2..10 ----------
+{const N5=18,RX=5/N5,RZ=6/N5;for(let i=0;i<N5;i++){const x0=i*RX,x1=(i+1)*RX,top=(i+1)*RZ;box('step',x0,8.2,Math.max(0,top-.55),x1,10,top);}}
+// 5.5 trial (Toni wants to compare): the same stair mirrored to the other side of the wall on the landing top (x 5..10)
+{const N5=18,RX=5/N5,RZ=6/N5;for(let i=0;i<N5;i++){const x0=10-(i+1)*RX,x1=10-i*RX,top=(i+1)*RZ;box('step',x0,8.2,Math.max(0,top-.55),x1,10,top);}}
+// ---------- openings: windows to the sky, doors ----------
+const WALL={R:(u,v,d)=>[u,v,2.85-d],N:(u,v,d)=>[u,v,d],E:(u,v,d)=>[L-d,v,u],W:(u,v,d)=>[d,v,u],S:(u,v,d)=>[u,v,L-d],C:(u,v,d)=>[u,L-d,v]};
+function archShape(u0,u1,v0,v1,arch=true){const s=new THREE.Shape();const c=(u0+u1)/2,r=(u1-u0)/2;s.moveTo(u0,v0);s.lineTo(u1,v0);
+  if(arch){s.lineTo(u1,v1-r);s.absarc(c,v1-r,r,0,Math.PI,false);}else{s.lineTo(u1,v1);s.lineTo(u0,v1);}s.lineTo(u0,v0);return s;}
+function mapGeo(g,wall,d0){const f=WALL[wall];const p=g.attributes.position;
+  for(let i=0;i<p.count;i++){const w=f(p.getX(i),p.getY(i),p.getZ(i)+d0);p.setXYZ(i,w[0],w[1],w[2]);}
+  const det=new THREE.Matrix3().set(...(()=>{const o=f(0,0,0),a=f(1,0,0),b=f(0,1,0),c=f(0,0,1);return[a[0]-o[0],b[0]-o[0],c[0]-o[0],a[1]-o[1],b[1]-o[1],c[1]-o[1],a[2]-o[2],b[2]-o[2],c[2]-o[2]];})()).determinant();
+  if(det<0&&g.index){const ix=g.index.array;for(let i=0;i<ix.length;i+=3){const t=ix[i+1];ix[i+1]=ix[i+2];ix[i+2]=t;}}
+  g.computeVertexNormals();return g;}
+const EXTRA=[],DOORMESH=[];
+function opening(wall,u0,u1,v0,v1,kind='sky',arch=true,fw=.16,fd=.14,door=false,sill=true){
+  const inner=archShape(u0,u1,v0,v1,arch);
+  if(kind!=='open'){const innerGeo=mapGeo(new THREE.ShapeGeometry(inner,20),wall,.006);if(localFlip)flipGeometry(innerGeo);{const im=new THREE.Mesh(innerGeo,kind==='sky'?skyMat:dark);EXTRA.push(im);if(kind==='dark')DOORMESH.push(im);}}
+  const outer=archShape(u0-fw,u1+fw,v0-(door?0:fw),v1+fw,arch);outer.holes.push(archShape(u0,u1,v0,v1,arch));
+  const outerGeo=mapGeo(new THREE.ExtrudeGeometry(outer,{depth:fd,bevelEnabled:false,curveSegments:20}),wall,0);if(localFlip)flipGeometry(outerGeo);EXTRA.push(new THREE.Mesh(outerGeo,MAT.carved));
+  if(!door&&sill&&wall!=='C'){const sl=new THREE.Shape();sl.moveTo(u0-fw-.08,v0-fw-.09);sl.lineTo(u1+fw+.08,v0-fw-.09);sl.lineTo(u1+fw+.08,v0-fw);sl.lineTo(u0-fw-.08,v0-fw);sl.lineTo(u0-fw-.08,v0-fw-.09);
+    const sillGeo=mapGeo(new THREE.ExtrudeGeometry(sl,{depth:.24,bevelEnabled:false}),wall,0);if(localFlip)flipGeometry(sillGeo);EXTRA.push(new THREE.Mesh(sillGeo,MAT.carved));}}
+// the lower door: in the middle of the stone wall under the balcony (faces the space under the balcony)
+opening('R',9.25,10.75,0,2.5,'dark',false,.12,.12,true);
+// ---------- paintings from the Galerija ----------
+// each hangs on a wall: centre c, outward normal n, its own up u (the up of the world it is seen from), size w x h (m)
+const PAINT_IMG={};   // name -> data URL of the picture; until it is there a plain card with the name stands in
+const PAINTINGS=[];
+function hang(name,label,c,n,u,w,h,f=.09){
+  const r=new THREE.Vector3().crossVectors(u,n);
+  // the frame: a back plate and four raised bars, all lying along the axes
+  const lo=V(),hi=V();
+  const corners=[[-w/2-f,-h/2-f],[w/2+f,h/2+f]].map(([a,b])=>c.clone().addScaledVector(r,a).addScaledVector(u,b));
+  const bb=(p,q,d0,d1)=>{const A=p.clone().addScaledVector(n,d0),B=q.clone().addScaledVector(n,d1);
+    box('rail',Math.min(A.x,B.x),Math.min(A.y,B.y),Math.min(A.z,B.z),Math.max(A.x,B.x),Math.max(A.y,B.y),Math.max(A.z,B.z),false);};
+  bb(corners[0],corners[1],0,.03);
+  const P=(a,b)=>c.clone().addScaledVector(r,a).addScaledVector(u,b);
+  bb(P(-w/2-f,-h/2-f),P(w/2+f,-h/2),0,.08);bb(P(-w/2-f,h/2),P(w/2+f,h/2+f),0,.08);
+  bb(P(-w/2-f,-h/2),P(-w/2,h/2),0,.08);bb(P(w/2,-h/2),P(w/2+f,h/2),0,.08);
+  const cv=document.createElement('canvas');cv.width=256;cv.height=Math.round(256*h/w);const g=cv.getContext('2d');
+  g.fillStyle='#6b5a44';g.fillRect(0,0,cv.width,cv.height);g.fillStyle='#e9dfc8';g.font='28px serif';g.textAlign='center';
+  g.fillText(label,cv.width/2,cv.height/2);
+  const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
+  const mat=new THREE.MeshStandardMaterial({map:tex,roughness:.85,metalness:0});
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);
+  m.matrixAutoUpdate=false;m.matrix.makeBasis(r,u,n).setPosition(c.clone().addScaledVector(n,.034));EXTRA.push(m);
+  PAINTINGS.push({name,mesh:m,mat});
+  if(PAINT_IMG[name]){new THREE.TextureLoader().load(PAINT_IMG[name],t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;mat.map=t;mat.needsUpdate=true;});}}
+// Holbein, The Ambassadors (2.07 x 2.09 m): the chess wall above the inverted landing (world D)
+// hang('ambasadori','Ambasadori',V(0,8.45,8.6),V(1,0,0),V(0,1,0),2.07,2.09);
+// Masaccio, Trinity, at 80 % (2.54 x 5.34 m): the chess wall under the landing, upright for the ceiling world T
+// hang('masaccio','Masaccio',V(0,3.25,9.25),V(1,0,0),V(0,-1,0),2.54,5.34,.12);
+// the girl with the mandolin (0.74 x 1.0 m): the underside of the balcony, upright for the stone wall world S
+// hang('djevojka','Djevojka s mandolinom',V(6.5,3.6,1.45),V(0,-1,0),V(0,0,1),.74,1.0,.07);
+// ---------- an upright wall along the outer edge of the landing top (x 5.2, the whole length of the plate) ----------
+// 4.6: a platform at right angles to the wall on the landing top, same thickness, from the wall to the chess wall, level with the spiral's steps
+box('plaster',0,9.8,6.0,5.0,10,7.4);
+// 6.1: the wall on the landing top with its upper left part cut away (Toni): the cut runs along the old window's
+// sill and its side towards the stone wall; the window went with it
+box('plaster',5.0,6.25,6.0,5.2,7.75,9.41);box('plaster',5.0,7.75,6.0,5.2,10,7.35);
+// ---------- a pediment over the arcade, as on a Greek or Roman temple, in the arcade's own material ----------
+// a cornice on the arcade's top, then the triangle; both stand out from the wall further than the arcade
+// the triangle has come away from the cornice and hangs above it, tilted (left end higher): the temple taken apart
+{const D=.9,y0=AR.y1,lift=1.9,tilt=-10*Math.PI/180,h=2.0,x0=AR.x0-.15,x1=AR.x1+.15,xm=(x0+x1)/2;
+ box('plaster',x0,y0,0,x1,y0+.22,D+.12);
+ const tri=new THREE.Shape();tri.moveTo(x0-xm,.22);tri.lineTo(x1-xm,.22);tri.lineTo(0,.22+h);tri.lineTo(x0-xm,.22);
+ const base=new THREE.Shape();base.moveTo(x0-xm,0);base.lineTo(x1-xm,0);base.lineTo(x1-xm,.22);base.lineTo(x0-xm,.22);base.lineTo(x0-xm,0);
+ const gT=new THREE.ExtrudeGeometry(tri,{depth:D,bevelEnabled:false}),gB=new THREE.ExtrudeGeometry(base,{depth:D+.12,bevelEnabled:false});
+ const piv=new THREE.Matrix4().makeRotationZ(tilt).premultiply(new THREE.Matrix4().makeTranslation(xm,y0+.22+lift,0));
+ for(const g of [gT,gB]){g.applyMatrix4(piv);g.computeVertexNormals();EXTRA.push(new THREE.Mesh(g,MAT.plaster));}}
+// ---------- connecting stair: balcony (y=4) up to the top of the inverted landing (y=6.25) ----------
+// it joins the two main parts of the room: the balcony side and the inverted spiral cluster
+{const X0=3.5,X1=5.2,Z0=3,Z1=6,Y0=4,Y1=6.25,N=7,run=(Z1-Z0)/N,rise=(Y1-Y0)/N;const fl=[],fr=[];
+ for(let i=0;i<N;i++){const z0=Z0+i*run,z1=z0+run,top=Y0+(i+1)*rise;box('step',X0,top-.55,z0,X1,top,z1);
+  fl.push(V(X0+.06,top,(z0+z1)/2));fr.push(V(X1-.06,top,(z0+z1)/2));
+  cbox(X0,top,z0,X0+.12,top+1,z1);cbox(X1-.12,top,z0,X1,top+1,z1);}
+ // the side rails start at the balcony edge and run on along the edges of the landing top
+ fl.unshift(V(X0+.06,Y0,Z0-.06));fr.unshift(V(X1-.06,Y0,Z0-.06));
+ // the last step is level with the landing: skip its post so the handrail runs in one slope
+ // straight to the corner and then on, level, along the landing edge
+ fl.pop();fr.pop();
+ const e1=linePts(V(X0+.06,Y1,Z1+.06),V(.06,Y1,Z1+.06),.3),e2=linePts(V(X1-.06,Y1,Z1+.06),V(X1-.06,Y1,9.35),.3);
+ railing([...fl,...e1]);railing([...fr,...e2]);
+ cbox(0,Y1,Z1,X0+.12,Y1+1,Z1+.12);cbox(X1-.12,Y1,Z1,X1,Y1+1,9.41);}
+// guard rails on the open edges of the landing top (the spiral side), built from the landing outline, then flipped by hand
+{const d=Math.PI/180,cx=SP.cx,cz=SP.cz,F=(x,z)=>V(x,6.25,18-z);const wz=cz+Math.tan(200*d)*(0-cx);
+ const edges=[[F(.06,wz+.05),F(cx+.36*Math.cos(200*d),cz+.36*Math.sin(200*d))]];
+ for(const e of edges){const pts=[];for(let k=0;k<e.length-1;k++){const seg=linePts(e[k],e[k+1],.3);pts.push(...(k?seg.slice(1):seg));}
+  railing(pts);for(const q of pts)cbox(q.x-.08,6.25,q.z-.08,q.x+.08,7.25,q.z+.08);}}
+// the small door at the top of the inverted straight stair (its passage pair is still to be chosen)
+flipped(()=>{opening('W',9.3,10.8,9.1,11.6,'dark',false,.12,.12,true);});// 5.4: .4 m up from the chess floor, so the top of stair 4 (world T) meets it
+// the door from under the main stair comes out on the chess wall under the landing, standing for world T
+flipped(()=>{opening('W',9.3,10.8,6,8.5,'dark',false,.12,.12,true);});
+// a door in the chess wall at the top of stair 5 (seen as a hatch in the ceiling from world E), as wide as the stair
+opening('N',.12,2.62,8.35,9.85,'dark',false,.12,.12,false,false);
+// the landing edge where the exit door stood stays open: in world T the underside of the
+// connecting stair carries on from here as a stair going up
+// ---------- people (silhouettes) ----------
+// 5.8: one of the people is a black chess knight (Toni's Meshy model, simplified to 3000 triangles, no textures)
+const KNIGHT={mn:[-0.42857, -0.95303, -0.43249],mx:[0.42857, 0.95303, 0.43249],p:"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",i:"AAABAAIAAAACAAMAAAADAAQAAAAEAAUAAAAFAAYABwAIAAkABwAJAAoACwAHAAoACwAKAAwADQAIAA4ACAANAA8ACAAPAAkACAAHABAACAAQABEAEgAHABMAEgAQAAcACwAUABMACwATAAcAEQAOAAgAEwAUABUAEwAVABAAEwAQABIAFgAXABgAFgAYABAAGAAXABkAGAAaABsAGAAbABwAGAAcABEAGAARABAAHQARAB4AHAAbAB8AHAAfACAAHAAhACIAHAAiACMAHAAjABEAJAARAB0AJAAdACUAJAAOABEAHQAmACUAHgAmAB0AJwAeAAIAJwACAAEAJwABACgAJwAoACkAJwApACoAJwAqAB4AKAABAAAAKAAAAAYAKAAGACsAKAAsACkALQAEAAMALQADAC4ALQAuAC8ALQAvADAALQAwAAQABQAEADAABQAwADEABQAxADIABQAzAAYAMwAFADQAMwA0ADUAMwA1ADYAMwA2AAYAKwAGADYAKwA2ADcAKwA3ADgAKwA4ACgAFAALADkADgA6AA8ADgAPAA0AJAA7ADoAJAA6AA4APAAQABUAPAAVAD0APgAlACYAPgAkACUAPAA/ABYAPAAWABAAIgAhAC4AIgAuAAMAIgADAAIAQAAWAD8AQABBABkAQAAZABYAJgAeAEIAJgBCAEMAJgBDAEQARQAhABwARQBGACEAIQBHAC4AIAAfAEgAIABIAEkAIABJAEUAIABFABwAGQBBAEoAGQAXABYAKgBLAEIAKgBCAB4AGQBKAEwASAAfAE0AHwA3AE4AHwBOAE8AHwBPAE0AGwAaAFAAGwBQAFEAGwBRADgAGwA4ADcAGwA3AB8AMgAxAFIAMgBSADQAMgA0AAUANgA1AE4ACgAJAFMAOQALAAwAFQAUAFQAFQBUAFUAPwA8AFYAPwBXAEAARgBFAEkARgBJAFgARgBYAFkARgBZAFoARgBaACEAWwAwAC8AWwAxADAAXABCAEsAXABDAEIAWABIAF0AWABJAEgASwAqAF4ASwBeAFwAMQBfAFIAKgBgAF4ATQBPADQATAAYABkATwBOADUAKQBgACoATgA3ADYAYQAYAEwAYQBMAGIAYQBiAGMAYQBjAGQAYQAaABgAKQAsAGUAKQBmAGAAUAAaAGEAUABhAGcAUABnAGgAUQBpAGoAUQBqADgAawA4AGoAawBqAGkAawAoADgAPgBsADsAPgA7ACQAPQBWADwANABPADUATABtAGIAYABmAG4AYABuAF4AUABoAG8AUABvAFEALABwAGUAcQAsACgAawByAHMAawBzAHEAawBxACgAaQB0AHUAaQB1AHIAdgAJAA8AdgBTAAkACgBTAAwAdwA5AAwADwA6ADsADwA7AHgADwB4AHkAegAVAFUAegB7AD0AegA9ABUARAB8AD4ARAA+ACYAfQAuAEcAfQBHAH4AfQAvAC4AQQBAAFcAQQBXAH8AQQB/AIAAQwBcAIEAQwCBAIIAQwCCAEQASgBBAIAASgCDAG0ASgBtAEwAhABeAG4AhABuAIUAhACFAIYAhACGAFwAhABcAF4AbQCHAGIAZABnAGEAZQCIACkAiQBRAG8AiQCKAHQAiQB0AGkAiQBpAFEAcgBrAGkAcwCLAHEAjAAsAHEAjACNACwAjQCMAI4AjQCOAI8AjQCPAHAAjQBwACwAFAA5AJAAFACQAFQAbACRADsAfABsAD4APwBWAJIAPwCSAH8AfgBHACEAfgAhAFoAWwAvAH0AXQBIAE0AXQBNADQAYwBiAJMAZgCUAG4AiABlAJUAiACVAGYAiABmACkAlgBnAGQAlgBkAJcAlgBoAGcAjwBlAHAAjwCYAGUAZQCYAJkAVACaAHoAVAB6AFUAfwBXAD8AggB8AEQAgQBcAJsAXACGAJwAXACcAJsAnQBSAF8AnQBfAJ4AnQCeAJ8AnQCfAFIAnwA0AFIAbwBoAJYAbwCWAKAAbwCgAIkAoQCLAKIAoQCMAHEAoQBxAIsAowCkAHMAowBzAHIAdQClAKYAdQCmAHIAigCnAKUAigClAHUAigB1AHQAUwB2AKgAdwAMAFMAdwBTAKkAdwCpAKoAeQB2AA8AeQCrAHYAkAA5AHcAkAB3AKoAkACqAJoArAA7AJEArAB4ADsAWQBYAK0AXwAxAFsAXwBbAK4AhwCTAGIArwCXAGQArwBkAGMAZgCVAJQAmgBUAJAAbAB8ALAAewCxAJIAewCSAFYAewBWAD0AXQA0AJ8AXQCfAJ4AXQCeALIAmQCVAGUAlgCXALMAlgCzALQAlgC0AKAAtACJAKAAtAC1AIoAtACKAIkAggC2AHwAmwC2AIIAmwCCAIEAfwC3AIAAXQCyALgAXQC4AK0AXQCtAFgAgAC5AIMAgACDAEoAhgCFAJwAgwC6AIcAgwCHAG0AlAC7AIUAlACFAG4AogCLAHMAogBzAKQAogCkALwAvQByAKYAvQCjAHIAjAChALwAqQBTAL4AqQC+AKoAqwC/AMAAqwDAAKgAqwCoAHYArAB5AHgArAC/AKsArACrAHkAqgDBAJoAkQBsALAAsQB6AJoAsQCaAMIAsQDCAMMAsQB7AHoAkwDEAMUAkwDFAK8AkwCvAGMAmQDGAMcAmQDHAJUAjgDIAJgAjgCYAI8AtQC0ALMAtQCzAMkAtQCnAIoAwAC+AFMAwABTAKgAmgDKAMMAmgDDAMIAfAC2AMsAfADLALAAkgDMAM0AkgDNAM4AkgDOAH8AtgCbAM8AtgDPANAAtgDQAMsAmADRAMYAmADGAJkAyACOANEAyADRAJgAjAC8ANIAjADSAI4A0wClANQA0wC9AKYA0wCmAKUAvgDBAKoA1QCsAJEA1QC/AKwAkQCwAMsAkQDLANUAwQDKAJoAzACSALEAzACxAMMAzADDANYAzADWAM0ArgBbANcArgDXAF8AmwCcAM8AtwDOALkAtwC5AIAAuQDYALoAuQC6AIMAuwDZANoAuwDaAJwAuwCcAIUAugDEAJMAugCTAIcAxwCUAJUAxwDbALsAxwC7AJQAvAChAKIAowC9ANwA3QCnALUA3QC1AN4A3QDeAN8A3QDfANQA3QDUAKUA3QClAKcAwAC/AOAAwADgAOEAvgDAAOEAvgDhAOIAwQC+AOMAwQDjAOQA1QDLAOUA1QDlAOYAywDnAOUAwwDKAOgAwwDoAOkA6gDQAOsA6gDsAMsA6gDLANAA0ADPAO0A0ADtAOsA1wBbAH0A1wB9AH4A1wB+AO4AWQCtAO8AWQDvAO4AWQDuAH4AWQB+AFoAzgC3AH8AuACyAO8AuADvAK0AyQCzAJcAyQCXAK8AyQCvAMUAxgDwAPEA8gC/ANUA8gDVAPMA8gDzAPQA8gD0AOAA8gDgAL8A4gDhAPUA4gD1AOMA4gDjAL4AygDBAOQAygDkAPYAygD2AOgA9wDlAOcA9wDmAOUA+ADnAMsA+ADLAOwA1gDDAOkAzQD5APoA2gDtAM8A2gDPAJwAXwCyAJ4AXwDXAO4AXwDuALIAuQDOAPsAuQD7ANgA2AD7ALoA2QC7ANsA2QDbAPwAxQDEALoAxQC6AP0AxQD9AP4AxQD+AMkA0QCOAP8A0QD/AAAB0QAAAcYApACjAAEBpAABAQIBpAACAQMBpAADAbwA3AC9AAQB3AAEAQUB3AAFAaMABgHsAOoABgHqAAcBBgEIAfgABgH4AOwA7QAJAesA6wAHAeoA1gAKAfkA1gD5AM0A7wCyAO4A+wDOAM0A+wDNAAsB+wALAQwB2gDZAA0B2gANAe0ACwHNAPoADgHtAA0BDgEPAQkBDgEJAe0ADQHZAPwADQH8ABABDQEQAQ4B+wARARIBEQH7AAwBEQETARIBFAH8ANsAFAEVAfwAFgH8ABUBFgEXARABFgEQAfwA/QC6APsA/QD7ABIBEgEYAf0A8QDbAMcA8QDHAMYA8QDwABQB8QAUAdsAFQEUAfAAGQH+AP0A3gDJAP4A3gD+ABoB3gC1AMkAAAEbAfAAAAHwAMYAjgDSABwBjgAcAf8A0gC8AAMB0gADAQIB0gACARwBBQEdAQEBBQEBAaMA9AAeAeEA9ADhAOAA4QAfAfUAIAHVAOYAIAEhAfMAIAHzANUAIgHnAPgAIgH4AAgB9wDnACIB9wAiASMB9wAjAeYAJAHoAPYAJAElAekAJAHpAOgACgHpACUBCgElASYBCgHWAOkACQEPAScBCQEnAesADgEQASgBDgEoAQ8BEwERASkBKgHwABsBKgErARUBKgEVAfAAGAEsARkBGAEZAf0AGgHfAN4ABAG9ANMABAHTAAUBGgH+ABkBGgEZAS0BGgEtAdQAGgHUAN8A1AAuAdMAAgEBAR0BAgEvARwB+QAKATAB+QAwATEB+QAxAfoACwH6ADIBCwEyATMBCwEzAQwBEQEMATQBEQE0ASkBNQEWARUBNQEVASsBNQEXARYBAAH/ABwBAAEcATYBAAE2ARsBDwEoATcBDwE3AScBOAEQARcBOAEoARABEwEYARIBOQEbAToBOQE7ASoBOQEqARsBGQEsATwBGQE8AS0BLwE2ARwBBQHTAC4BBQEuAT0BBQE9AR0BHQE9AT4BHQE+AQIBHgH0AD8BHgE/AR8BHgEfAeEAQAH0APMA8wAhAUEB8wBBAUAB9QBCAUMB9QBDAeMAIQEgAUQB4wBDAeQA5gAjAUUB5gBFAUYB5gBGASAB9gBHAUgB9gBIASQBJQFJASYBCgEmAUoBCgFKAUsBCgFLATABMgH6ADEBMgExAUwBMgFMAU0BMgFNAU4BMgFOATMBKwEqATsBKwE7AU8BKwFPATUBOgEbATYBIgFQASMBNAEMATMBNAEzAVEBEwEpATQBEwE0AVIBEwFSAVMBEwFTARgBLAEYAVQBLAFUATwBPgEvAQIBBgFVAQgBVgHrACcBVgEnAVcBVgFXAVgBVgFYAQcBVgEHAesAKAE4AVkBKAFZAVoBKAFaATcBWwEXATUBWwFcATgBWwE4ARcBXQE2AS8BXQEvAV4BXQFeAV8BXQFfAToBXQE6ATYBLQE8AWABLQFgAWEBLQFhAdQALgFhAWIBYgE9AS4BYgFjAT4BYgE+AT0BQAE/AfQAHwFkAUIBHwFCAfUARAFBASEBRgFFAUQBRgFEASABZQHkAEMBZQFmAUcBZQFHAfYAZQH2AOQAUAFFASMBZwEkAUgBZwFIAWgBZwFJASUBZwElASQBSQFKASYBaQEwAUsBaQFMATEBaQExATABTgFRATMBNAFRAWoBNAFqAVIBOwE5AWsBOwFrAWwBOwFsAU8BVQFtASIBVQEiAQgBUwFSAW4BUwFuAW8BUwFvAVQBUwFUARgBawE5AToBawE6AV8BcAEGAQcBcAEHAVgBcAFYAXEBcAFxAVUBcAFVAQYBWgEnATcBWgFXAScBPAFUAXIBPAFyAWABXAFbAXMBXAFzAVkBXAFZATgBdAEvAT4BdAE+AWMBdAF1AS8BXgEvAXUBdgE1AU8BdgFPAWwBdgFsAXcBdgF3AVsBdgFbATUBYQEuAdQAeAFkAR8BeAEfAT8BeQFAAUEBeQE/AUABegFDAUIBegF7AWUBegFlAUMBRQFQAXwBSAFHAWYBSAFmAWgBbQF9AVABbQFQASIBSQFnAX4BSQF+AX8BaQFKAYABaQFLAUoBTQFMAU4BcQFtAVUBbwFyAVQBWAFXAYEBWAGBAXEBWgFZAYIBXwGDAWsBdwFzAVsBhAFgAYUBhAGFAYYBhAGGAWEBhAFhAWABdQF0AYcBdQGHAV4BiAFsAWsBiAFrAYkBiAF3AWwBigFjAWIBigFiAYsBigGMAXQBigF0AWMBjQGLAWIBjQFiAWEBiQFrAYMBjgE/AXkBjgF4AT8BQgFkAY8BQgGPAXoBkAFBAUQBkAF5AUEBRQF8AZEBRQGRAZIBRQGSAUQBZgFlAXsBfQF8AVABaAF+AWcBcQGTAW0BfwGAAUoBfwFKAUkBTAFpAYABTAGAAZQBTAGUAU4BTgGVAVEBbgFSAZYBbgGWAW8BcQGBAZMBVwFaAZcBVwGXAYEBmAFyAZkBmAGZAYUBmAGFAWABmAFgAXIBWQFzAZoBWQGaAYIBhwGbAV8BhwFfAV4BdwGcAZ0BdwGdAXMBjAGHAXQBjQFhAYYBjQGGAZ4BZAF4AZ8BZAGfAY8BeQGgAY4BkgGQAUQBoQF6AY8BoQGPAaIBoQGiAXsBoQF7AXoBewGjAWYBfQGRAXwBaAGjAaQBaAGkAX4BbQGTAX0BfwF+AaUBfwGlAaYBlAGAAacBlAGoAU4BlQFqAVEBUgFqAZYBqQFaAYIBqQGCAZcBqQGXAVoBcgFvAaoBcgGqAZkBgwFfAZsBnAF3AYgBnAGIAasBhQGeAYYBnwGOAaABnwGgAawBnwF4AY4BkAGtAaABkAGgAXkBogGPAa4BogGuAa8BkgGRAbABowGxAbIBowFoAWYBfQGTAbMBfQGzAbQBfQG0AZEBpQF+AaQBpQGkAbUBpgG2AacBpgGnAYABpgGAAX8BpwG3AagBpwGoAZQBqAG4AZUBqAGVAU4BlQG5AboBlQG6AZYBlQGWAWoBqwGIAYkBngG7AYsBngGLAY0BgQG8AZMBlwG9Ab4BlwG+AYEBqgGWAb8BqgG/AcABqgFvAZYBgwGrAYkBmwGHAcEBmwHBAcIBmwHCAYMBggGaAcMBggHDAZcBxAGcAcUBxAHFAcYBxAHGAZ0BxAGdAZwBhQGZAccBigHIAYcBigGHAYwByQGgAa0ByQGsAaABrgGfAawBrgGPAZ8BsAGQAZIBsAGtAZABrwGxAXsBrwF7AaIBtAGwAZEBsQGjAXsBsgG1AaQBsgGkAaMBvAHKAbMBvAGzAZMBtQG2AaYBtQGmAaUBtgG3AacBqAG3AbgBuAG5AZUBnQHGAZoBnQGaAXMBugG/AZYBngGFAbsBuwHLAYoBuwGKAYsBvgG9AcwBvgHMAbwBvgG8AYEBwwG9AZcBxgHNAZoBzQHOAcMBzQHDAZoBzwHQAcUBzwHFAZwBqwHPAZwBwAHHAZkBwAGZAaoBwQGHAcgBwQHIAdEBwgHSAasBwgGrAYMBxwHTAbsBxwG7AYUBywHUAcgBywHIAYoBuwHVAcsB1gGrAdIB1gHSAdcB1gHXAc8B1gHPAasB2AHPAdcB2AHXAdkB2AHZAdoB2AHaAdAB2AHQAc8BrQHbAckBrgHcAa8BtAHdAbABsgGxAd4BygHfAeABygHgAbMBtQHhAeIBvAHMAd8BvAHfAcoBtgG1AeIBtgHiAeMBvQHDAeQBvQHkAcwBtwG2AeUBuAG3AeYBuAHmAecB0AHaAc4B0AHOAc0B0AHNAcYB0AHGAcUBugG5AegBvwHpAcAB6gHCAcEB6gHBAdEB6gHRAesBwwHOAewB2gHZAe0BwAHuAdMBwAHTAccByAHUAe8B0wHwAdUB0wHVAbsB1QHxAcsB8gHJAdsB8gHbAfMB8gHzAfQB8gGsAckB2wGtAbAB2wGwAfUB2wH1AfYB9wGsAfIB9wHcAa4B9wGuAawB3QH4AfkB3QH5AfUB3QH1AbAB+gGvAdwB+gH7Aa8B+wHeAbEB+wGxAa8B4AH8AbQB4AG0AbMB4QGyAd4B4QG1AbIB3wH9Af4B4wHlAbYB5QHjAeYB5QHmAbcB5wH/AegB5wHoAbkB5wG5AbgB6QG6AegB6QHoAQAC6QG/AboB0gHCAeoB0gEBAtcBzAHkAQICzAECAv0BzAH9Ad8B7AEDAuQB7AHkAcMBzgHaAe0BzgHtAQQCzgEEAuwB2QHXAQEC6QEFAu4B6QHuAcABBgLRAcgBBgLIAe8BBgLvAQcCBgIHAusBBgLrAdEB0wHuAQgC0wEIAvAB1AHLAfEB1AEHAu8B8AEJAvEB8AHxAdUB8wHbAfYB8wH2AQoC8wEKAgsC8gH0AQwC8gEMAvcB+QENAvYB+QH2AfUB3AH3AQ4C3AEOAvoB+AHdAbQB+AG0AfwB+AH8AQ8C+AEPAhAC3gH7AREC3gERAuEB/gHgAd8B/gESAvwB/gH8AeAB4QETAuIB/QECAhQC4gEVAuMBFgLmARcCFgIXAhgCFgIYAucBFgLnAeYB/wEZAgAC/wEAAugBAAIaAgUCAAIFAukBAwIbAgICAwICAuQBBAIcAgMCBAIDAuwB6wEdAtIB6wHSAeoBBQIeAh8CBQIfAggCBQIIAu4BBwIgAiECCwL0AfMBCwIMAvQBIgL3AQwCIgIOAvcBIwL6AQ4CIwL7AfoBIwIRAvsBEQITAuEBEwIVAuIBFQIkAuMBJAIXAuYBJALmAeMB7QHZASUC7QElAiYC7QEmAicC7QEnAgQCKALnARgCKAIZAv8BKAL/AecBKQIBAtIBKQLSAR0CKQIdAiUCKQIlAtkBKQLZAQECCAIqAvABCQIrAiwCCQIsAtQBCQLUAfEBCgL2AQ0CEAL5AfgBEAINAvkBDwL8ARICFAL+Af0BFAItAhICFAISAv4BGwIuAi8CGwIvAhQCGwIUAgICHAIbAgMCGQIaAgACGgIwAh4CGgIeAgUCJwImAjECJwIxAhwCJwIcAgQCJQIdAjICHQLrAQcCHQIHAiECHQIhAjMCIAIHAtQBIALUASwCHwIqAggCKwLwASoCKwIJAvABJgIlAjICHQIzAjICCwIKAjQCCwI0AjUCDQI2AgoCDAI1AjcCDAI3AiICEAIPAjgCDgI5AjoCDgI6AiMCEgI7Ag8CIwI8AhECFAIvAi0CEwIRAj0CFQITAj4CFQI+Aj8CJAJAAhcCQQIYAhcCKAIYAkICKAJCAhkCGwIcAkMCGwJDAi4CGgIZAkQCGgJEAkUCMAIfAh4CNAIKAjYCNAI2AkYCNQIMAgsCRwINAhACRwI2Ag0CNwI5Ag4CNwIOAiICSAIPAjsCSAI4Ag8COgJJAjwCOgI8AiMCSgISAi0CSgJLAhICEQI8AkkCEQJJAkwCPQIRAk0CPQJNAj4CPQI+AhMCPwJOAk8CPwJPAiQCPwIkAhUCQAJQAkECQAJBAhcCJgJRAjECGAJBAkICUgIyAlMCUgJRAiYCUgImAjICLAIrAlQCLAJUAlUCLAJVAiACKgJWAisCLwJXAi0CHAJYAkMCMwJTAjICGQJCAlkCGQJZAkQCRQJEAloCRQJaAlsCRQJbAjACRQIwAhoCMQJRAlwCMQJcAlgCMQJYAhwCUQJSAl0CMwJeAl8CMwJfAlMCVQJgAiECVQIhAiACVgIqAh8CYQIrAlYCYQJUAisCYgI0AkYCYgJjAjUCYgI1AjQCNgJkAmUCZgJnAjcCZgI3AjUCOAJHAhACaAI7AhICaAISAksCaAJIAjsCaQItAlcCaQJXAmoCaQJqAmsCaQJrAkoCaQJKAi0CTAJNAhECbAJOAj8CbAI/Aj4CbQIuAkMCbQJDAm4CbQJuAm8CbQJvAi8CbQIvAi4CcAIkAk8CcAJQAkACcAJAAiQCUAJxAkICUAJCAkECQgJyAlkCUwJfAl0CUwJdAlICRAJZAloCcwIwAlsCcwJWAh8CcwIfAjACXQJ0AlwCXQJcAlECXgIzAiECXgIhAmACXgJgAnUCVQJUAnYCVQJ2AmACdwJ4AmECdwJhAlYCRgI2AmUCRgJlAnkCRgJ5AmICegJjAnsCegJ7AmcCegJnAmYCegJmAjUCegI1AmMCRwJ8AmQCRwJkAjYCOAJIAn0COQI3AmcCOQJnAn4COQJ+AjoCaAJLAkoCaAJKAmsCaAJrAn8COgKAAoECOgKBAkkCSQKCAoMCSQKDAkwCagJXAi8CagIvAm8CTQKEAoUCTQKFAmwCTQJsAj4CTwJOAoYCTwKGAnACUAJwAocCcQJQAogCcQKIAokCcQKJAnICcQJyAkICWQJyAokCigJDAlgCigJuAkMCdAKLAlgCdAJYAlwCXQKMAo0CXwKOAowCXwKMAl0CdQKPAl8CdQJfAl4CYAKQAnUCdwJWAnMCdwJzApECdwKRApICkwJUAmECkwJhAngCkwJ2AlQClAJlAmQClAJkAnkClAJ5AmUClQJiAnkClQJ7AmMClQJjAmICfAJHAjgCfAI4An0ClgJIAmgClgJoAn8ClgJ9AkgCfgKAAjoCgQKCAkkCawJqApcCawKXAn8CgwKEAk0CgwJNAkwChgJsAoUChgJOAmwChgKHAnAChwKYAogChwKIAlACbwJuApkCbwKZAmoCiwKaAooCiwKKAlgCmwKcAlsCmwJbAloCmwJaAlkCjQKMAp0CjQJ0Al0CjAKOAp4CjwKeAo4CjwKOAl8CdQKQAp8CdQKfAo8CkAJgAnYCkAJ2AqACkAKgAp8CkQJzAlsCkgJ4AncCkgKTAngCeQKhAqICeQKiApUCZAKjAqECZwJ7AqQCZwKkAqUCfAJ9ApYCfAKWAqMCfgJnAqUCfgKlAqYCfgKmAoACfwKnApYCgAKmAqgCgAKoAoECqQKDAoIClwJqApkChQKEAqoChQKqAqsCrAJuAooCrAKKApoCrAKtApkCrAKZAm4ChgKFAqsChwKGApgCiAKYAq4CiAKuAq8CiAKvAokCsAKbAlkCsAJZAokCiwJ0Ao0CiwKNArECiwKxArICnAKRAlsCngKdAowCnwKgArMCoAJ2ApMCkgKRArQCkgK0ArUCoQJ5AmQCoQK2ArcCpAKVAqICpAJ7ApUCowJkAnwCowKWAqcCowKnArgCpgKlArkClwK6AqcClwKnAn8CqAK7ArwCqAK8AqkCqAKpAoICqAKCAoECrQK9Ar4CrQK+ApcCrQKXApkCqgKDAqkCqgKpAr8CqgKEAoMCqwKqAr8CqwLAApgCqwKYAoYCsAKJAq8CsAKvAq4CsAKuAsECsgKaAosCsgLCAqwCsgKsApoCsQKNAp0CwwKbArACwwKwAsQCwwLEArQCwwKcApsCngKPAsUCswKPAp8CtAKRApwCtQKTApICtQLGAscCtQLHAqACtQKgApMCyAKhAqMCyALJArYCyAK2AqECtwLKAqICtwKiAqECuALLAsgCuALIAqMCogKlAqQCuAKnAroCuQLMArsCuQK7AqgCuQKoAqYCvgLNAs4CvgLOAroCvgK6ApcCvALPAr8CvAK/AqkCvQKtAqwCvQKsAtACvwLAAqsCmALAAtECmALRAq4CwgKyArECxQKdAp4CxQLSArECxQKxAp0CxQKPArMCxQKzAtMCsALBAtQCsALUAsQC1QLHAtYC1QLWArMC1QKzAqACtAKcAsMCxwLVAqACtQLXAsYCtgLKArcCywLJAsgCygLYAqICuAK6AtkCuALZAssCogLYAtoCogLaAqUCzAK5AqUCzAKlAtoCuwLPArwC0AK+Ar0C0ALbAs0C0ALNAr4CvwLPAtwC3QKsAsIC3QLbAtAC3QLQAqwCwAK/At4CwALeAtEC3wKuAtECsQLgAsIC0wLhAtIC0wLSAsUC0wKzAtYC0wLWAuIC4wK0AsQC1wK0AuQC1wK1ArQCxgLXAuUCxgLlAscC0QLeAuYC3wLnAsEC3wLBAq4CyQLoAsoCyQLKArYCygLoAtgCywLpAskC2QK6As4C2QLOAuoC2QLqAusCzwLMAuwCzwK7AswCzwLtAu4C3ALeAr8C4ALdAsIC4ALvAtsC4ALbAt0C8AKxAtIC8ALgArEC0wLiAuEC1ALnAvEC1ALxAuMC1ALjAsQC1gLyAuIC5ALjAvEC5AK0AuMC5QLzAscC1wLkAvQC1wL0AuUCzQLbAvUCzQL1AvYC2wLvAvcC7wLgAvAC7wLwAvgC3gL5AvoC3gL6AvsC5gL8At8C5gLfAtEC/QLSAuEC/QL4AvAC/QLwAtIC5wLUAsEC6QL+Av8C6QL/AugC6QLoAskC2ALoAgAD2AIAAwED6wLLAtkC6wICA+kC6wLpAssC2AIDA9oCzgIEA+oCBQPsAswCBQPMAtoC7AIFAwYD7AIGA+0C7ALtAs8C7gLtAgcD7gLcAs8C3AIIA/kC3AL5At4C1gLHAvMC1gLzAgkD1gIJA/IC8QIKA/QC8QL0AuQC9AILA+UCBAPrAuoC9gLOAs0C9gIMAwQD9gIEA84C9wL1AtsC7wINA/cCCAMOA/oCCAP6AvkC+wIPA+YC+wLmAt4C/ALnAt8CEAPhAuICEAMRAxIDEAMSA/0CEAP9AuECCQPiAvICCQMRAxADCQMQA+ICEwPnAvwCEwP8AhQDEwPxAucC6AL/AgAD/gLpAgIDAwPYAgEDAwMVAwUDAwMFA9oCBgMHA+0C7gIHAw4D7gIOAwgD7gIIA9wC8wLlAgsD8wILAxYDEwMXAwoDEwMKA/ECCgMLA/QCDQP4AhgDDQPvAvgCGAP4Av0CGAP9AhIDGAMSAxkDGAMZAxoDBAMMAxsD9QIcAwwD9QIMA/YC+wL6Ah0DDwMeAx8DDwMfA/wCDwP8AuYCFAP8Ah8D8wIgAxED8wIRAwkDAgPrAiEDAwMiAxUD/wIjAwAD/gICAyED/gIhAyMD/gIjA/8CAQMAAyIDAQMiAwMDBQMVAyQDBQMkAwYDBgMlAwcDCwMmAxYDGgMNAxgDHAP1AvcCHAP3AicDJwP3Ag0DJwMNAygDJwMoAykDHQP6Ag4DDwP7AioDKwMSAxEDKwMZAxIDHgMsAxQDHgMUAx8DEQMgAy0DEQMtAysDFAMsAy4DFwMTAxQDFwMUAy4DFwMuAy8DFwMvAwoDDAMwAxsDMAMMAxwDMQMLAwoDAAMyAzMDNAPrAgQDNAMEAxsDNAM1AyEDNAMhA+sCFQM2AyQDJAMlAwYDBwMlAzcDBwM3Aw4DOAMWAyYDOAMmAzkDOAM5A/MCOAPzAhYDDQMaAygDKQM6AxwDKQMcAycDOwMqA/sCOwP7Ah0DKgM8Ax4DKgMeAw8DKwMtAz0DLAMeAzwDNwMdAw4DLwM+AzEDLwMxAwoDGgMZAz8DGgM/AygDGQMrAz0DGQM9A0ADGQNAAz8DNgMVAyIDMAMcA0EDOgMpAygDQgMdAzcDQgNDAzsDQgM7Ax0DKgM7A0QDKgNEAzwDIAM9Ay0DPANFAy4DPAMuAywDMgMAAyMDNQMjAyEDIgMAAzMDIgMzA0YDGwNHAzQDJQNIAzcDOQMgA/MCJgNJA0oDJgMLAzEDJgMxAz4DJgM+A0kDPQNLA0ADGwMwA0EDGwNBA0wDGwNMA00DGwNNA0cDQQMcAzoDQQM6A04DKANPA1ADQwNRA1IDQwNSA0QDQwNEAzsDRANSA1MDRANTA1QDRANUAzwDVANTA1UDVANVA0UDVANFAzwDRQNWA1cDRQNXAy8DRQMvAy4DRwNNA1gDRwNYAzUDRwM1AzQDRgMzA1kDRgNZAzYDRgM2AyIDNgNaAyQDSAMkA1sDSANbA1wDSAMlAyQDXQM3A14DXQNeA18DXQNfA0IDXQNCAzcDOQNKA2ADOQNgAz0DOQM9AyADIwNhAzIDMgNiA1kDMgNZAzMDNwNIA14DSgNJA2MDSgM5AyYDTgM6AygDTgMoA1ADPwNPAygDTwM/A0ADTwNAA0sDZAM9A2ADZANgA0sDZANLAz0DSQMvA1cDSQM+Ay8DTgNQA0wDTgNMA0EDUQNCA18DUQNDA0IDUgNRA2UDUgNlA1MDUwNlA1UDVQNWA0UDWQNiA2YDWQNmA2cDWQNnA1oDWQNaAzYDWgNbAyQDXgNIA1wDXgNcA2gDSgNjA2kDYQMjAzUDYQM1A1gDYgMyA2EDVwNjA0kDUANPA2oDUANqA2sDTwNLA2wDSwNgA20DSwNtA24DUQNfA28DUQNvA3ADUQNwA2UDZQNxA1UDTQNyA1gDWANyA3MDTAN0A3IDTANyA00DZwN1A1sDZwNbA1oDaANcA3YDXwNeA2gDXwNoA3cDYANKA2kDYANpA3gDVgNVA3EDVgNxA3kDVgN5A1cDYQN6A2IDYgN6A2YDWwN1A3YDWwN2A1wDVwN5A3sDdANMA1ADdANQA2sDbAN8A2oDbANqA08DbgN9A2wDbgNsA0sDfgNfA3cDfgNvA18DbQNgA3gDbQN4A38DZQNwA4ADZQOAA3EDcQOAA4EDcQOBA3kDcwNhA1gDcwOCA3oDcwN6A2EDegOCA4MDZgN6A4MDZgODA4QDdQNnA2YDdgOFA4YDaAN2A4YDaAOGA4cDaQNjA3sDaQN7A4gDaQOIA3gDewNjA1cDagOJA4oDagOKA2sDfQNuA4sDfQOLA4wDfQOMA3wDfQN8A2wDhwONA34DhwN+A3cDhwN3A2gDbQN/A44DbQOOA24DfgNwA28DjwN4A4gDjwOOA38DjwN/A3gDcwNyA5ADggNzA5ADggOQA5EDcgN0A5IDcgOSA5ADgwOCA5EDgwORA5MDhAN1A2YDawOKA5QDawOUA3QDhQN1A5UDhQN2A3UDgQN7A3kDgQOWA5cDgQOXA4gDgQOIA3sDiQNqA3wDiQN8A4wDjgOYA4sDjgOLA24DmQN+A40DjgOPA5gDcAN+A5oDcAOaA4ADlAOSA3QDigOJA5sDnAOGA50DnAONA4cDnAOHA4YDngOIA58DngOfA6ADngOgA48DngOPA4gDnwOIA5cDnwOXA6EDnwOhA6ADlgOBA4ADlgOAA6IDkAOSA6MDkwOkA6UDkwOlA4QDkwOEA4MDpgN1A4QDpgOVA3UDhQOVA6cDhQOnA4YDlAOKA5sDlAObA6gDiQOpA6oDiQOqA5sDjAOLA6sDjAOrA6kDjAOpA4kDjQOcA6wDoAOYA48DmQONA60DmQOtA64DmQOuA5oDmQOaA34DmgOuA68DmgOvA6IDmgOiA4ADowORA5ADkgOUA7ADkQOxA6QDkQOkA5MDhAOlA6YDlQOmA7IDnQOGA6cDnQOnA7MDmwOqA6gDqQOrA7QDtQOLA5gDtQOrA4sDrAOtA40DrwO2A5cDrwOXA5YDrwOWA6IDsAO3A6MDsAOjA5IDowO4A7EDowOxA5EDqAOwA5QDpQOkA7kDpgOlA7oDpwOVA7IDpwOyA7sDswOsA5wDswOcA50DoQOXA7wDoQO8A6ADqwO1A70DqwO9A7QDvgOYA6ADvgO/A7UDvgO1A5gDtwO4A6MDsAOoA8ADsQO4A7kDsQO5A6QDqgPBA6gDpQO5A7oDtAOqA6kDsgOmA7oDsgO6A7sDswOnA7sDswO7A8IDrAOzA8IDvAPDA8QDvAPEA6ADrQOsA8UDrQPFA8YDrQPGA64DxwOXA7YDxwO8A5cDyAOvA64DtgOvA8kDtgPJA8cDvwO+A8oDvwPKA8sDvwPLA70DvwO9A7UDtwOwA8ADtwPAA8wDwQPNA8ADwQPAA6gDuQO4A84DqgO0A8EDugPPA9ADtAPRA9IDuwPTA8IDwgPTA9QDxAPVA8oDxAPKA74DxAO+A6ADwgPUA9YDwgPWA8UDwgPFA6wDvAPHA9cDvAPXA9gDvAPYA8MDyAOuA8YDyAPGA9kDxwPJA9oDxwPaA9cDyQOvA8gDyQPIA9sDyQPbA9oD0gPBA7QD0QO0A70D0QO9A8sD0QPLA9wD2APEA8MD2APdA9UD2APVA8QDzQPMA8ADzAPeA7gDzAO4A7cD3gPOA7gDzwO5A84DzwO6A7kDuwO6A9ADuwPQA98D0wO7A+AD4QPFA9YD4QPiA9kD4QPZA8YD4QPGA8UD2gPbA+MD2wPIA9kDzAPkA+UDzQPBA+YDzQPmA+cD3gPMA+UDzgPoA88D0gPpA+YD0gPmA8ED0QPcA+kD0QPpA9IDywPqA9wD6gPLA8oD3wPrA+AD3wPgA7sD0wPgA+wD0wPsA9QD1QPtA8oD3QPYA9cD3QPXA+4D7wPZA+ID7wPbA9kD2gPjA/AD2gPwA+4D2gPuA9cD2wPvA+MD5APMA80D6APeA+UD6APlA/ED6APOA94D6QPcA/ID5wPzA+QD5wPkA80D8gPmA+kD8gPzA+cD8gPnA+YD9APPA+gD9AP1A9AD9APQA88D3APqA/YD3wPQA/cD3wP3A+sD7QP4A+oD7QPqA8oD7AP5A9YD7APWA9QD4gPhA/oD4gP6A/sD5APzA/wD5AP8A/0D5AP9A+UD8wPyA/4D8wP+A/wD3QP/A9UD4wPvAwAE4wMABPAD7wPiA/sD7wP7AwAEAQTlA/0DAQT9AwIEAQQCBAMEAQQDBAQEAQQEBPEDAQTxA+UD8gPcA/4D6APxAwQE6AMEBPQD/AP+AwUE/gPcAwYE3AP2AwYE9QP0AwQE9QMEBAcE9QMHBAgE9QMIBPcD9wPQA/UD+AMJBPYD+AP2A+oD6wMKBOADCwQCBP0DCwT9A/wD7QPVA/8D7QP/A/gD7APgAwoE3QMMBP8D+QMNBPoD+QP6A+ED+QPhA9YD+wP6Aw0E+wMNBA4EAAT7Aw4EDwT8AwUEDwQQBPwDCwT8AxAECwQQBBEECwQRBBIEEwQFBP4D8AMUBN0D8APdA+4DDwQFBBUEDwQVBBAEEwT+AwYEEwQGBAkEEwQJBBYEEwQWBBcEAwQCBBgEAwQYBBkEAwQZBBoEBAQaBAcECQQGBPYDCAQbBOsDCATrA/cD6wMbBBwE6wMcBAoEEAQdBB4EEAQeBBEEHwQFBBMEHwQTBBcEHwQVBAUEIAQLBBIEIAQYBAIEIAQCBAsEGgQEBAME+AP/AyEEIgTsAwoEIgQjBPkDIgT5A+wDBwQkBAgEFAQMBN0DDQT5AyMEDgTwAwAEDgQlBBQEDgQUBPADDgQNBCMEDgQjBCUEJgQQBBUEJgQVBCcEJgQnBB0EJgQdBBAEHgQoBBEEKAQgBBIEKAQSBBEEBwQaBCQEHAQpBCoEHAQqBAoEKwQKBCoEKwQiBAoELAT/AwwEIwQiBCsEFgQJBC0EFgQtBC4EFgQuBBcELwQZBDAELwQaBBkELwQwBDEELwQxBCQELwQkBBoEMgQeBB0EMwQVBB8EMwQnBBUECQT4AzQEGwQIBCQEGwQkBDUEGwQ1BBwENgQMBBQENgQ3BCwENgQsBAwENgQUBCUENgQlBDcEMwQfBBcEGAQgBDgEGAQ4BBkEIwQ5BDoEIwQ6BCUEIQT/AywENwQ7BCwEKwQ8BDkEKwQ5BCMEOgQ3BCUEKgQ9BCsEPgT4AyEEPgQ/BEAEPgRABEEEPgRBBEIEPgRCBPgDQgRBBEMEQgRDBDQEQgQ0BPgDKQQcBDUEKQQ1BEQEKQREBEUEHQQnBEYEHQRGBDIERwQkBDEERwRIBCQEOAQgBCgEFwQuBEkEFwRJBDMESAREBDUESAQ1BCQEOwRKBCEEOwQhBCwEOgQ5BEsEOgRLBEwEPQQqBE0EPQQ8BCsENwROBDsECQQ0BC0EMAQZBDgERQQqBCkETwQ8BD0ETwQ9BFAETwRQBFEETwRRBFIETwRSBEsETwRLBDkETwQ5BDwETgQ6BEwETgRMBFMETgRTBFQETgQ3BDoETQQqBEUETQRFBFUETQRVBD0EOwROBFQEOwRUBFYEOwRWBEoEVQRQBD0ETARXBFgETARYBFMEUgRMBEsEIQRKBFYEIQRWBFkEVARTBFoERQRbBFwEUQRQBF0EUgRRBF0EUgReBF8EUgRfBFcEUgRXBEwEXARVBEUEXQReBFIEVgRUBFoEVgRaBGAEVgRgBFkEYQRQBFUEYQRVBFwEYQRiBF0EYQRdBFAEWARXBF8EWARfBGMEWARjBGQEWARkBFMEPgQhBFkEWwRFBGUEWwRmBFwERARIBGcERARnBGgERARoBGUERARlBEUEXQRiBGkEXwReBGoEXwRqBGMEawQnBDMEawRGBCcEbAQoBB4EbAQeBDIEMwRJBGsEXARtBGEEZARaBFMEagReBF0EagRdBGkEYgRhBG0EYgRtBG4EYgRuBGkEWwRlBG8EWwRvBHAEWwRwBGYEWgRkBGAEYwRqBHEEZARjBHEEaQRyBGoEWQRgBHMEWQRzBD4EZgR0BFwEbQRcBHQEbQR0BHUEbQR1BG4EbwRlBGgEbwRoBHYEcQRqBHIEcQRyBHcEdQRpBG4EdQRyBGkEcwRgBGQEcwRkBHgELQQ0BHkELQR5BHoELQR6BEkELQRJBC4EdwR7BHgEdwR4BHEEeARkBHEEfAR0BGYEfARmBH0EfAR9BH4EfAR+BHUEfAR1BHQEcgR/BHcEdgRoBGcEcARvBIAEcASABIEEdQR+BIIEgQSABH0EgQR9BGYEgQRmBHAEMQSDBEcEgARvBHYEewSEBHMEewRzBHgEggRyBHUEggSFBH8EggR/BHIERgRrBIYERgSGBGwERgRsBDIEfwSHBHcEiAQoBGwEiARsBIkEiASJBIoEiAQ4BCgESQR6BIsEfQSMBI0EfQSNBH4EfgSNBI4EfgSOBI8EiASKBDAEiAQwBDgEgAR2BJAEgASQBIwEgASMBH0EdwSHBJEEdwSRBHsEPgRzBIQEPgSEBD8EhQR+BI8EhQSCBH4EkAR2BGcEhwR/BJIEhwSSBJMEhwSTBJEEjQSMBJAEjQSQBJQEjgSNBJQEjgSUBJUEhAR7BJEEhASRBD8EjwSOBJYEjwSWBIUEhQSWBH8EZwRIBJcEZwSXBJgEZwSZBJoEfwSbBJIEmgSZBJUEmgSVBJQEmgSUBJAEmgSQBGcEkwSbBD8EkwQ/BJEEMASKBJwEMAScBJ0EMASdBIMEMASDBDEESARHBJ4ESASeBJ8ESASfBJcEmQRnBJgElgSgBJsElgSbBH8ElgShBKAEogSOBJUEogSWBI4ENARDBKMENASjBKQEpQRrBKYEpQSnBIYEpQSGBGsEpgRrBEkEpgRJBIsEpgSLBKgEpgSoBKUEqQRsBIYEqQSJBGwEmwSTBJIEqgSVBJkEPwSbBEAEoAShBKsElgSiBKwElgSsBKEEmwStBK4EogSVBKoEogSqBKwEqgSZBJgEqgSYBK8EmASXBLAEmwSuBEAEgwSdBJ4EgwSeBEcErQSgBLEErQSbBKAErASrBKEErwSyBKwErwSsBKoEnwSeBLMEnwSzBLAEnwSwBJcErgStBLQEQAS0BEMEQARDBEEEsASyBK8EsASvBJgEhgSnBKkEtQS2BIoEtQSKBIkEegR5BIsEtgScBIoEqwSsBLcEqwS3BLEEqwSxBKAEtARABK4EsgS4BKwEsgS5BLgEugStBLEEugS7BK0EuwS0BK0EtwS4BLwEtwS8BL0EtwSsBLgEpQSoBL4EpQS+BL8EpQS/BKcEpwS/BMAEpwTABKkEtQSJBKkEvQTBBLoEvQS6BLEEsgSwBLMEsgSzBMIEsgTCBLkEnAS2BMMEnATDBJ0EtAS7BEMEuwTEBMUEuwTFBEMEvQSxBLcExgS8BLgExgS4BLkExwSeBJ0ExwSdBMgExwTIBMkExwTJBMoEpATLBHkEpAR5BDQEwATMBLUEwAS1BKkEzQSoBIsEzQSLBM4EzQS+BKgEzgSLBHkEzgR5BMsEtQTMBLYEwQTEBLsEwQS7BLoEvATPBL0EwQS9BNAEuQTCBNEEQwTFBNIEQwTSBKME0QSzBNME0QTTBNQE0QTCBLME1QTWBNcE1QTXBNgE1QTYBNkE1QTZBNoE1QTaBNsE1QTbBNwE1QTcBNYE3ATPBN0E3ATdBNQE3ATXBNYE1wTcBN4E1wTeBN8E1wTfBOAE1wTgBNgEwwTIBJ0ExgS5BNEExgTRBNQEzwTQBL0E4QTcBNsE4QTbBOIE4QTjBNwE5ATcBOME5ATjBNAE5ATQBM8E5ATPBNwE1ATeBNwE1ATfBN4E3wTUBNME3wTlBOAE2ATgBOUE2ATlBOYE2ATmBOcE5wTZBNgE4wToBNAE4gTbBNoE4gTaBOkE5QTfBOoE5QTqBOsE7ATaBNkE7ATtBNoE2gTtBO4E2gTuBOkEvwS+BO8EvwTvBMAEwATvBPAEtgTMBPEEtgTxBMME0AToBMEExgTdBM8ExgTPBLwE0wTHBOoE0wTqBN8E5gTlBPIE5gTyBPME9ATZBOcE9AT1BNkE7ATZBPUE7AT2BO0EywT3BM4ExgTUBN0E+AThBOIE+ATFBOEE4wThBMUE4wTFBMQE4wTEBOgE6wT5BPIE6wTyBOUE5gTzBPoE5gT6BPsE5gT7BOcE+wT6BPwE+wT8BOcE0wSzBJ4E0wSeBMcExATBBOgE6gTHBP0E6gT9BOsE/gTpBO4E/gT4BOIE/gTiBOkE8wTyBPkE9QT0BP8E9QT/BAAF9QQABewE/AT6BAEF/AQBBfQE/AT0BOcE7gTtBPYE7gQCBf4E9AQBBQMF9AQDBf8E+gQEBQUF9gTsBAAF9gQABQYF9gQGBe4E/QTHBMoE/QTKBAcF/QQHBesECAX5BOsECAXrBAcFCAUJBfMECAXzBPkEBQUBBfoECQX6BPMEAQUFBQoFAQUKBQMFAgX4BP4EAgULBfgE+gQJBQQFBgUABQwFBgUMBQ0FBgUNBQIFBgUCBe4EDgX/BAMFDgUDBQ8FDgUPBRAFDgUQBQAFDgUABf8EDQURBRIFDQUSBQsFDQULBQIFEwW+BM0EEwXvBL4E8ATMBMAEzQTOBPcEzQT3BBQFzQQUBRMFwwTxBMgE0gTFBPgE0gT4BBUF0gQVBRYF0gQWBRcFBAUKBQUFEgUVBfgEEgX4BAsFCAUHBcoECAXKBBgFCAUYBQkFygTJBBkFygQZBRoFAwUKBRsFAwUbBQ8FDAUABRAFDAUQBQ0FpASjBBwFpAQdBcsECQUYBQQFBAUYBR4FBAUeBR8FzATwBCAFzAQgBSEF9wTLBCIF9wQiBRQF8QTMBCMF0gQXBSQF0gQkBSUF0gQlBRwF0gQcBaMEJgUNBRAFJgUQBQ8FJwUKBQQFJwUEBR8FJwUbBQoFGgUZBSgFGgUoBSkFGgUpBRgFGgUYBcoEHQWkBCoFHQUqBSIFHQUiBcsE8QQjBSsF8QQrBcgE7wQTBSwFEwUUBS0FEwUtBSwF8ATvBC4F8AQuBSAFIQUgBSMFIQUjBcwEGAUpBR4FDQUmBS8FDQUvBREFHwUwBScFFAUiBTEFFAUxBS0FLAUuBe8EIAUuBTIFIAUyBSMFKwUzBcgENAUbBScFNAUnBTAFNAUPBRsFEQUvBTUFEQU1BRUFEQUVBRIFHgU2BTcFHgU3BR8FNAU4BSYFNAUmBQ8FKgWkBBwFKgUcBTkFKgU5BTEFKAU6BTsFKAU7BSkFKQU7BTYFFQU1BTwFMAUfBTcFMQUiBSoFMgUuBT0FMgU9BT4FMgU+BSMFLAUtBT8FLAU/BUAFLgUsBUAFLgVABUEFQgUZBckEQgXJBEMFQgVDBUQFQgUoBRkFNgUeBSkFOAVFBUYFOAVGBTUFOAU1BS8FOAUvBSYFNAUwBUcFNAVHBUgFNAVIBTgFNwU2BUcFNwVHBTAFSAVFBTgFSQUVBTwFSQUWBRUFRgU8BTUFNgVKBUcFSwVIBUcFRQVIBUwFRQVMBUYFKwUjBT4FKwU+BTMFRgVMBUkFRgVJBTwFSwVNBUwFSwVMBUgFSwVHBU0FQAU/BU4FTwUtBTEFTwUxBVAFTwU/BS0FQQVABT0FQQU9BS4FOgUoBUIFOgVCBTsFSgU2BTsFJQVRBRwFTQVSBUwFUwVHBUoFTAVUBUkFUwVVBVIFUwVSBU0FUwVNBUcFSgU7BVMFSQVUBVYFUgVXBVgFUgVYBVQFUgVUBUwFUgVVBVcFVQVTBVkFPgU9BVoFyAQzBVsFyARbBckEQgVcBV0FQgVdBV4FQgVeBTsFXgVdBVMFXgVTBTsFXwUxBTkFXwVgBVAFXwVQBTEFUAVgBU8FMwU+BVsFTgVhBUAFQwXJBGIFQwViBWMFQwVjBWQFVwVlBWYFZwVoBVcFZwVXBVUFWAVmBVYFWAVWBVQFFgVJBVYFFgVWBRcFWQVpBWoFWQVqBVUFXQVpBVkFXQVZBVMFRAVDBWQFRAVkBWsFRAVrBVwFRAVcBUIFaAVnBWoFaAVqBWUFaAVlBVcFWgVABWEFWgU9BUAFUQU5BRwFUQVsBV8FUQVfBTkFZgVYBVcFagVnBVUFTwVgBW0FTwVtBW4FTwVuBT8FTgU/BW4FTgVuBW8FXQVcBXAFFwVxBXIFFwVyBSQFawVzBXAFawVwBVwFZQV0BXUFZQV1BWYFagV2BXcFcQUXBVYFcQVWBWYFcQVmBXUFcAVzBWkFcAVpBV0FaQV2BWoFWwU+BVoFWwVaBXgFdwVlBWoFdwV5BXQFdwV0BWUFYAVfBWwFYAVsBW0FcwVrBXoFcwV2BWkFYQVOBW8FYQVvBXsFYQV7BVoFcQV1BXQFcQV0BXwFYwV9BWsFYwVrBWQFeQV3BXYFeQV2BX4FcgVxBXwFcwV6BX8FgAWBBX4FgAV+BXYFfQV6BWsFeQWCBYMFeQWDBXQFeAVaBYQFWwV4BYUFWwWFBckEYgXJBIUFcwV/BYYFbAWHBYgFbAVRBYkFbAWJBYcFiQVRBSUFfAV0BYMFfAWDBYoFfAWKBXIFggV5BX4FggV+BYEFggWBBYsFggWLBYwFegV9BY0FegWNBX8FbwVuBY4FbwWOBYQFbwWEBXsFbQVsBY8FbQWPBW4FkAUkBXIFkAVyBZEFkAUlBSQFhgV2BXMFhgWABXYFkgWBBYAFiwWBBZMFhgWUBZIFhgWSBYAFeAWEBZUFfwWNBYYFkgWUBZYFkgWWBZcFlwWYBYEFlwWBBZIFhAVaBXsFmQWBBZgFmQWYBZoFmQWbBZMFmQWTBYEFmwWLBZMFjAWLBZwFjAWcBZ0FjAWDBYIFlwWWBZ4FlgWUBZ8FlgWfBaAFjQWhBYYFjgVuBY8FjgWPBaIFjgWiBaMFiAWPBWwFpAWlBYcFpAWHBYkFpAWJBSUFmAWXBZ4FmAWeBaYFmAWmBZoFhgWhBZ8FhgWfBZQFoAWeBZYFmwWZBacFmwWnBagFiwWbBagFiwWoBZwFjQV9BakFhwWlBaoFpgWeBasFpgWrBawFmgWmBa0FmgWtBacFmgWnBZkFoAWfBaEFoAWhBa4FoAWuBa8FoQWNBbAFoQWwBbEFhwWqBYgFkQVyBYoFkQWKBbIFswV4BZUFswWFBXgFYwViBbQFYwW0BbUFYwW1BbYFYwW2BX0FtgW1BbcFtgW3BakFtgWpBX0FnQWDBYwFqQWwBY0FowWEBY4FowWVBYQFkAW4BaQFkAWkBSUFswWVBbkFswW5BbQFswW0BWIFswViBYUFsgWKBYMFsgWDBZ0FsgWdBZEFjwW6BaIFrAWtBaYFrwWeBaAFrwWrBZ4FuwWhBbEFuwWuBaEFvAWnBa0FvAWtBb0FvAW9Bb4FvAW+BagFvAWoBacFtAW/BbUFwAWIBaoFwAWqBcEFwAXBBboFwAW6BY8FwAWPBYgFpQWkBbgFnAXCBZ0FowWiBcMFowXDBcQFvgXCBZwFvgWcBagFxQXBBaoFxQWqBaUFkQXGBccFkQXHBbgFkQW4BZAFtwXIBbAFtwWwBakFpQW4BccFpQXHBckFpQXJBcUFqwWvBcoFqwXKBcsFqwXLBawFzAW0BbkFzAXNBbQFvwW0Bc0FvwW3BbUFxAXDBc4FxAXOBZUFxAWVBaMFzAW5BZUFzAWVBc4FzwWdBdAFzwXQBcYFzwXGBZEFzwWRBZ0FwwW6BcoFwwWiBboF0QWvBa4F0QXSBcoF0QXKBa8FuwWxBdMFuwXTBdEFuwXRBa4FvwXNBdQFvwXUBcgFvwXIBbcFsQWwBdUFsQXVBdMFwQXWBa0FwQWtBcsFwQXLBboFrQWsBcsFygW6BcsFwwXKBdIF1gXFBckFyQXHBcYFyQXGBdAFyQXQBdcF1AXNBcwF1AXMBc4FvgW9BdgFvgXYBdkF2gWdBcIF2gXCBdkF2gXZBdcF2gXXBdAF2gXQBZ0FzgXDBdQF1gXBBcUF2wWwBcgF2wXIBdQF2wXUBdwF2wXcBdUF2wXVBbAF0gXcBcMFvQWtBdYFvQXWBd0FvQXdBdgF0gXRBdMF0gXTBdwF2QXYBd0F2QXdBdcFvgXZBcIF3gXUBcMF3AXeBcMF3QXWBdcF1wXWBckF3AXTBdUF1AXeBdwFHgARAAIAEQAjAAIAIwAiAAIA"};
+const KNIGHT_GEO=(()=>{const b=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0)).buffer;const q=new Int16Array(b(KNIGHT.p)),ix=new Uint16Array(b(KNIGHT.i));
+  const H=1.75,s=H/(KNIGHT.mx[1]-KNIGHT.mn[1]),pos=new Float32Array(q.length);
+  for(let i=0;i<q.length;i++){const a=i%3;const v=KNIGHT.mn[a]+(q[i]+32768)/65535*(KNIGHT.mx[a]-KNIGHT.mn[a]);pos[i]=a===1?(v-KNIGHT.mn[1])*s:(a===0?-v:-v)*s;}
+  // turned half round: the model looks along +z, the people walked along -z
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setIndex(new THREE.BufferAttribute(ix,1));g.computeVertexNormals();return g;})();
+function knight(){const g=new THREE.Group();const m=new THREE.Mesh(KNIGHT_GEO,ink);m.castShadow=true;g.add(m);return g;}
+function person(){const g=new THREE.Group();const leg=new THREE.CapsuleGeometry(.075,.62,4,8),arm=new THREE.CapsuleGeometry(.055,.55,4,8);
+  const mk=(geo,x,y,z)=>{const pv=new THREE.Group();pv.position.set(x,y,z);const m=new THREE.Mesh(geo,ink);m.position.y=-(geo===leg?.38:.33);m.castShadow=true;pv.add(m);g.add(pv);return pv;};
+  g.userData.l1=mk(leg,-.1,.85,0);g.userData.l2=mk(leg,.1,.85,0);
+  g.userData.a1=mk(arm,-.25,1.42,0);g.userData.a2=mk(arm,.25,1.42,0);
+  const t=new THREE.Mesh(new THREE.CapsuleGeometry(.17,.38,4,10),ink);t.position.y=1.15;t.scale.set(1,1,.62);t.castShadow=true;g.add(t);
+  const h=new THREE.Mesh(new THREE.SphereGeometry(.115,14,10),ink);h.position.y=1.63;h.castShadow=true;g.add(h);
+  return g;}
+const PEOPLE=[];
+function addP(up,a,b,head,speed=0,kn=false){const g=kn?knight():person();const q=flipQ(UPQ[up]);g.quaternion.copy(q);g.userData={...g.userData,up,q,a:flipPoint(a),b:flipPoint(b||a),head,speed,ph:Math.random()*6};PEOPLE.push(g);}
+addP('y',V(1.5,0,4.6),V(5.2,0,4.6),0,.55,true);// 5.8.1: only this one is the knight (Toni's photo)
+addP('y',V(11,0,5.6),null,2.4);
+addP('y',V(7.2,7*R3,7-6.5*R3),null,.1);
+addP('y',V(5.2,4,1.5),null,-1.2);
+addP('x',V(0,2.2,4.2),V(0,5.2,4.2),0,.5);
+addP('x',V(0,9.2,7.2),null,1);
+addP('z',V(9.3,1.6,0),V(11.2,1.6,0),0,.45);
+addP('z',V(6.3,10.6,0),null,2.6);
+addP('z',V(4-4.5*R3,9.1,5*R3),null,1.4);
+// on the inverted landing and stair (built in the original place, then flipped)
+flipped(()=>{addP('y',V(1.3,6,10.2),null,2.8);addP('y',V(4.6,6,11.2),V(4.6,6,9.6),0,.35);addP('x',V(4-5*R3,6+5.5*R3,10.1),null,0);});
+
+// ---------- scene ----------
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.05,400);
+const STATIC=[];
+for(const k in BK){const g=new THREE.BufferGeometry();const b=BK[k];
+  g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.n,3));g.setIndex(b.i);
+  const m=new THREE.Mesh(g,MAT[k]);m.castShadow=k!=='ceil';m.receiveShadow=true;scene.add(m);STATIC.push(m);}
+{const m=new THREE.Mesh(arcadeGeo,MAT.plaster);m.castShadow=m.receiveShadow=true;scene.add(m);STATIC.push(m);
+}
+let WALLM;
+{const sh=new THREE.Shape();sh.moveTo(0,0);sh.lineTo(PS,0);sh.lineTo(PS,PS);sh.lineTo(0,PS);sh.lineTo(0,0);
+ for(const h of WALLHOLES)sh.holes.push(archShape(h[0],h[1],h[2],h[3],h[4]));
+ WALLM=new THREE.Mesh(new THREE.ShapeGeometry(sh,20),MAT.stone);WALLM.castShadow=WALLM.receiveShadow=true;scene.add(WALLM);STATIC.push(WALLM);}
+for(const m of EXTRA){m.receiveShadow=true;if(m.material!==skyMat&&m.material!==dark){m.castShadow=true;STATIC.push(m);}scene.add(m);}
+for(const p of PEOPLE)scene.add(p);
+// no railings for now (Toni wants to see the space without them): take away their collision boxes too,
+// i.e. every thin box about a metre tall standing over a baluster
+const NORAIL=true;
+if(NORAIL){const isRail=b=>{const e=[b[3]-b[0],b[4]-b[1],b[5]-b[2]];
+  return BAL.some(q=>{const u=V(0,1,0).applyQuaternion(q.q||UPQ[q.up]);const ax=[0,1,2].reduce((m,k)=>Math.abs(u.getComponent(k))>Math.abs(u.getComponent(m))?k:m,0);
+    if(e[ax]<.8||e[ax]>1.3)return false;const o=[0,1,2].filter(k=>k!==ax);if(Math.min(e[o[0]],e[o[1]])>.35)return false;
+    for(let k=0;k<3;k++){const v=q.p.getComponent(k);if(v<b[k]-.17||v>b[k+3]+.17)return false;}return true;});};
+  const kept=COL.filter(b=>!isRail(b));COL.length=0;COL.push(...kept);}
+// balusters
+{const pr=[[0,0],[.06,0],[.06,.05],[.034,.09],[.028,.18],[.05,.36],[.064,.5],[.045,.62],[.025,.7],[.03,.78],[.055,.84],[.055,.9],[0,.9]].map(a=>new THREE.Vector2(a[0],a[1]/.9));
+ const g=new THREE.LatheGeometry(pr,10);const im=new THREE.InstancedMesh(g,MAT.carved,BAL.length);const M=new THREE.Matrix4();
+ BAL.forEach((b,i)=>{M.compose(b.p,b.q||UPQ[b.up],V(1,b.h,1));im.setMatrixAt(i,M);});im.castShadow=im.receiveShadow=true;if(!NORAIL){scene.add(im);STATIC.push(im);}}
+{const g=new THREE.BoxGeometry(1,1,1);const im=new THREE.InstancedMesh(g,MAT.rail,RAILS.length);const M=new THREE.Matrix4(),Q=new THREE.Quaternion();
+ RAILS.forEach((r,i)=>{const d=r.p1.clone().sub(r.p0);const len=d.length();Q.setFromUnitVectors(V(1,0,0),d.normalize());
+  M.compose(r.p0.clone().add(r.p1).multiplyScalar(.5),Q,V(len+.04,r.t,r.t*1.4));im.setMatrixAt(i,M);});im.castShadow=im.receiveShadow=true;if(!NORAIL){scene.add(im);STATIC.push(im);}}
+{const pr=[[0,0],[.24,0],[.24,.06],[.19,.09],[.17,.14],[.16,.5],[.15,.86],[.17,.9],[.22,.94],[.25,1],[0,1]].map(a=>new THREE.Vector2(a[0],a[1]));
+ const g=new THREE.LatheGeometry(pr,16);const im=new THREE.InstancedMesh(g,MAT.carved,COLS.length);const M=new THREE.Matrix4();
+ COLS.forEach((c,i)=>{M.compose(c.p,c.q||UPQ.y,V(c.r,c.h,c.r));im.setMatrixAt(i,M);});im.castShadow=im.receiveShadow=true;scene.add(im);STATIC.push(im);}
+// lights
+const CAPS=[];
+// planet: a sphere without the two eighths where the room and its mirror image sit, and rock caps behind the stepped floor edges
+{const lo=new THREE.SphereGeometry(PR,96,32,0,Math.PI*2,Math.PI/2,Math.PI/2),hi=new THREE.SphereGeometry(PR,96,32,Math.PI,Math.PI*1.5,0,Math.PI/2);
+ for(const g of[lo,hi]){const m=new THREE.Mesh(g,MAT.rock);m.receiveShadow=m.castShadow=true;scene.add(m);}
+ const q=new THREE.Shape();q.moveTo(0,0);q.lineTo(PR,0);q.absarc(0,0,PR,0,Math.PI/2,false);q.lineTo(0,0);
+ for(const [rot,ax] of [[[Math.PI/2,0,0],'y'],[[0,-Math.PI/2,0],'x'],[[0,0,0],'z']]){const m=new THREE.Mesh(new THREE.ShapeGeometry(q,64),MAT.rockCap);
+  m.rotation.set(...rot);m.position[ax]=ax==='z'?0:-.06;m.receiveShadow=true;scene.add(m);if(ax!=='z')CAPS.push(m);}
+ const sky=new THREE.Mesh(new THREE.SphereGeometry(150,48,24),skyMat);scene.add(sky);}
+// ---------- the mirror room: everything of the room reflected in the plane of the stone wall (z -> -z) ----------
+// the shared stone wall and the planet are not copied; walls, stairs, rails and people are
+// cut a box out of a list of boxes
+function cutBoxes(list,h){const out=[];for(const b of list){
+  if(!(b[0]<h[3]&&b[3]>h[0]&&b[1]<h[4]&&b[4]>h[1]&&b[2]<h[5]&&b[5]>h[2])){out.push(b);continue;}
+  let r=b.slice(0,6);for(let a=0;a<3;a++){if(r[a]<h[a]){const p=r.slice();p[a+3]=h[a];out.push(p);r[a]=h[a];}if(r[a+3]>h[a+3]){const p=r.slice();p[a]=h[a+3];out.push(p);r[a+3]=h[a+3];}}}
+  return out;}
+{const holeT=[-.5,.4,7.2,0,2.9,8.7],holeD=[9.25,0,2.8,10.75,2.5,3.05];
+ const kept=cutBoxes(COL,holeT);COL.length=0;COL.push(...kept);
+ for(const h of [[6,-.6,3.25,8,.01,6.45],[6,-.6,7+R3-.25,8,.01,9.75+R3]])/* 5.6: holes a body half wider than the doors: you drop as soon as your middle is over the door */{const k=cutBoxes(COL,h);COL.length=0;COL.push(...k);}
+ {const k=cutBoxes(COL,holeD);COL.length=0;COL.push(...k);}
+ }
+for(const b of WALLCOL)COL.push(b);
+// 4.8: door C (stone wall, top of the side stair) is joined to door A (floor under the main stair): holes in both.
+// The floor under A stays solid for every world but T (the world that walks on the stair's underside).
+COL.push([6,-.5,3.25,8,0,6.45,['T']]);
+// 5.1: the floor of the new door at the foot of the main stair: open for everyone, except while you climb out of it
+const KB=[6,-.5,7+R3-.25,8,0,9.75+R3,['D','T','Z','S','E','J','P']];COL.push(KB);
+// the hatch at the foot of the side stair (world S)
+
+const hemi=new THREE.HemisphereLight(0xe4ecf7,0x8a7560,.85);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff0d8,2.3);sun.position.set(5,27,6);sun.target.position.set(7,0,0);
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-22,right:22,top:22,bottom:-22,near:1,far:70});
+sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;scene.add(sun,sun.target);
+const fill=new THREE.DirectionalLight(0xffffff,.45);fill.position.set(14,6,16);scene.add(fill);
+const fill2=new THREE.DirectionalLight(0xffffff,.45);fill2.position.set(14,6,-16);scene.add(fill2);
+
+// ---------- post processing ----------
+let rt;
+function makeRT(){const w=Math.floor(innerWidth*renderer.getPixelRatio()),h=Math.floor(innerHeight*renderer.getPixelRatio());
+  if(rt)rt.dispose();rt=new THREE.WebGLRenderTarget(w,h,{samples:4});rt.depthTexture=new THREE.DepthTexture(w,h);rt.depthTexture.type=THREE.UnsignedIntType;
+  post.uniforms.res.value.set(w,h);post.uniforms.tC.value=rt.texture;post.uniforms.tD.value=rt.depthTexture;}
+const post=new THREE.ShaderMaterial({uniforms:{tC:{value:null},tD:{value:null},res:{value:new THREE.Vector2()},near:{value:cam.near},far:{value:cam.far},uMode:U.uMode,uTime:U.uTime,uFx:U.uFx},
+ vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+ fragmentShader:`uniform sampler2D tC,tD;uniform vec2 res;uniform float near,far,uTime,uFx;uniform int uMode;varying vec2 vUv;
+ float lin(vec2 uv){float d=texture2D(tD,uv).r;float z=d*2.-1.;return 2.*near*far/(far+near-z*(far-near));}
+ float r2(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+ void main(){vec2 px=1./res;vec3 c=texture2D(tC,vUv).rgb;if(uMode!=0)c=pow(c,vec3(1./2.2));float d0=lin(vUv);
+  float dl=lin(vUv-vec2(px.x,0.)),dr=lin(vUv+vec2(px.x,0.)),du=lin(vUv+vec2(0.,px.y)),dd=lin(vUv-vec2(0.,px.y));
+  float lap=abs(dl+dr+du+dd-4.*d0)/d0;
+  float jmp=max(max(abs(dl-d0),abs(dr-d0)),max(abs(du-d0),abs(dd-d0)))/d0;
+  float edge=uFx*clamp(smoothstep(.012,.03,lap)+smoothstep(.03,.08,jmp),0.,1.);
+  float ao=0.;if(uFx>.5){float rad=clamp(2.2/d0,.35,2.2)*res.y/900.;
+  for(int i=0;i<10;i++){float a=float(i)*2.39996+r2(vUv*res)*6.283;float rr=(6.+float(i)*3.2)*rad;
+   vec2 o=vec2(cos(a),sin(a))*rr*px;float ds=lin(vUv+o);float df=d0-ds;
+   ao+=smoothstep(.02,.25,df)*(1.-smoothstep(.5,1.6,df));}}
+  ao=1.-ao/10.;
+  float L=dot(c,vec3(.299,.587,.114));
+  vec2 q=vUv-.5;float vig=1.-dot(q,q)*.9;
+  float gr=(r2(vUv*res+fract(uTime)*91.)-.5);
+  vec3 o;
+  if(uMode==0){o=c*mix(1.,.06,edge);o*=mix(1.,ao,.35);o+=gr*.03;o*=mix(1.,vig,.5);}
+  else if(uMode==1){o=c*vec3(1.1,1.04,.96)*mix(1.,.5,edge*.7)*mix(1.,ao,.65);o+=gr*.015;o*=mix(1.,vig,.6);}
+  else{float s=L*mix(1.,ao,.85)*mix(1.,.5,edge*.6);s=pow(clamp(s,0.,1.),.95);
+   vec3 sep=mix(vec3(.16,.105,.06),vec3(.6,.47,.33),smoothstep(0.,.55,s));sep=mix(sep,vec3(.99,.93,.81),smoothstep(.45,1.,s));
+   o=sep+gr*.045;o*=mix(.75,1.,vig);}
+  gl_FragColor=vec4(o,1.);}`});
+const postScene=new THREE.Scene();const postCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),post));
+makeRT();
+// ---------- player & gravity ----------
+const WORLDS={D:{ax:1,s:1,name:'Svijet D: šahovska ploha'},Z:{ax:0,s:1,name:'Svijet Z: lijevi zid'},S:{ax:2,s:1,name:'Svijet S: kameni zid'},T:{ax:1,s:-1,name:'Svijet T: strop'},E:{ax:0,s:-1,name:'Svijet E: desni zid'},J:{ax:2,s:-1,name:'Svijet S: kameni zid, druga strana'},P:{ax:-1,s:1,name:'Planet'}};
+const AXV=[V(1,0,0),V(0,1,0),V(0,0,1)];
+const upV=w=>w==='P'?pl.c.clone().normalize():AXV[WORLDS[w].ax].clone().multiplyScalar(WORLDS[w].s);
+const worldOf=(ax,sg)=>Object.keys(WORLDS).find(k=>WORLDS[k].ax===ax&&WORLDS[k].s===sg);
+const H=1.7,HW=.25,EYEH=1.55,STEP=.42;
+const pl={free:false,fly:null,c:V(),vel:V(),world:'D',ground:false,yaw:0,pitch:0,qBase:new THREE.Quaternion(),camFrom:new THREE.Quaternion(),blend:1,block:null};
+function half(a){return a===WORLDS[pl.world].ax?H/2:HW;}
+function hits(c){const out=[];const hx=half(0),hy=half(1),hz=half(2);
+  const x0=c.x-hx,x1=c.x+hx,y0=c.y-hy,y1=c.y+hy,z0=c.z-hz,z1=c.z+hz;
+  for(const b of COL)if(x0<b[3]&&x1>b[0]&&y0<b[4]&&y1>b[1]&&z0<b[5]&&z1>b[2]&&!(b[6]&&b[6].includes(pl.world)))out.push(b);return out;}
+let lastHits=[];
+function moveAxis(a,d){if(d===0)return false;pl.c.setComponent(a,pl.c.getComponent(a)+d);const hs=hits(pl.c);if(!hs.length)return false;lastHits=hs;
+  const h=half(a);let v=pl.c.getComponent(a);
+  if(d>0){let m=1e9;for(const b of hs)m=Math.min(m,b[a]);v=Math.min(v,m-h-1e-4);}else{let m=-1e9;for(const b of hs)m=Math.max(m,b[a+3]);v=Math.max(v,m+h+1e-4);}
+  pl.c.setComponent(a,v);return true;}
+function moveH(a,d){const save=pl.c.clone();if(!moveAxis(a,d))return;
+  const hs=lastHits;const W=WORLDS[pl.world],up=W.ax;const blocked=pl.c.clone();
+  const fail=()=>{pl.c.copy(blocked);pl.block={a,d,hs};};
+  if(!pl.ground){fail();return;}
+  // 5.5: step up only as much as the step in the way needs (not always the full STEP): with little headroom
+  // (under the landing, the terrace or the turn above on the spirals) the full lift hit the head and you stuck
+  const hu=half(up),cu=save.getComponent(up);let need=0;
+  for(const b of hs)need=Math.max(need,W.s>0?b[up+3]-(cu-hu):(cu+hu)-b[up]);
+  need+=.002;if(need>STEP+.002){fail();return;}
+  pl.c.copy(save);pl.c.setComponent(up,cu+W.s*need);
+  if(hits(pl.c).length){fail();return;}
+  pl.c.setComponent(a,pl.c.getComponent(a)+d);
+  if(hits(pl.c).length){fail();return;}
+  moveAxis(up,-W.s*need);}
+function turnTo(w,c,pitch){const oldUp=upV(pl.world),newUp=upV(w);pl.camFrom.copy(cam.quaternion);
+  pl.world=w;pl.c.copy(c);pl.vel.set(0,0,0);pl.qBase.premultiply(new THREE.Quaternion().setFromUnitVectors(oldUp,newUp));
+  if(pitch!==undefined)pl.pitch=pitch;pl.blend=0;}
+function freeSpot(c,up){for(let k=0;k<30;k++){if(!hits(c).length)return true;c.addScaledVector(up,.05);}return false;}
+function wallWalk(){const b=pl.block;if(!b)return false;const W=WORLDS[pl.world];
+  let lo=1e9,hi=-1e9,lo2=1e9,hi2=-1e9;const t=3-b.a-W.ax;
+  for(const x of b.hs){lo=Math.min(lo,x[W.ax]);hi=Math.max(hi,x[W.ax+3]);lo2=Math.min(lo2,x[t]);hi2=Math.max(hi2,x[t+3]);}
+  if(hi-lo<1.5||hi2-lo2<.3)return false;
+  const sg=b.d>0?-1:1,w=worldOf(b.a,sg),old=pl.world;
+  let face=b.d>0?1e9:-1e9;for(const x of b.hs)face=b.d>0?Math.min(face,x[b.a]):Math.max(face,x[b.a+3]);
+  pl.world=w;const c=pl.c.clone();c.setComponent(b.a,face+sg*(H/2+.03));
+  const ok=freeSpot(c,upV(w));pl.world=old;if(!ok)return false;
+  turnTo(w,c,.1);return true;}
+// ---------- teleport: the same rules as MC Galerija ----------
+// a thin gold ring shows where you would land; you are pulled there (view kept, edges darken),
+// then the view rolls onto the new floor, keeping the direction you looked in; the ring flashes on landing
+const rayT=new THREE.Raycaster();
+const aimRing=new THREE.Mesh(new THREE.RingGeometry(.26,.31,48),new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide}));
+aimRing.add(new THREE.Mesh(new THREE.CircleGeometry(.04,20),aimRing.material));aimRing.renderOrder=5;aimRing.visible=false;scene.add(aimRing);
+const pulse=new THREE.Mesh(new THREE.RingGeometry(.2,.34,48),new THREE.MeshBasicMaterial({color:0xffe2a0,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));pulse.renderOrder=5;scene.add(pulse);let pulseT=1;
+const dashEl=document.createElement('div');dashEl.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:5;opacity:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 35%,rgba(20,14,8,.55) 70%,rgba(10,6,2,.92) 100%)';document.body.appendChild(dashEl);
+let aimXY=null,aimT=0,tpLock=0;
+addEventListener('pointermove',e=>{if(e.target===renderer.domElement&&e.pointerType==='mouse')aimXY=[e.clientX,e.clientY];});
+function ndcOf(sx,sy){if(locked)return new THREE.Vector2(0,0);const r=renderer.domElement.getBoundingClientRect();return new THREE.Vector2((sx-r.left)/r.width*2-1,-((sy-r.top)/r.height)*2+1);}
+// 4.9: the aim goes on through a door: the ray is carried to the other side by the door's own turn
+function tpHit(ndc){rayT.setFromCamera(ndc,cam);rayT.far=60;let via=null,h=null;
+  for(let k=0;k<4;k++){h=rayT.intersectObjects(STATIC,false).find(x=>x.face);
+    const o=rayT.ray.origin,d=rayT.ray.direction;let best=null,bt=h?h.distance+.05:60;
+    for(const P of PORTALS){const dn=d.dot(P.n);if(dn>-1e-4)continue;const t=P.o.clone().sub(o).dot(P.n)/dn;if(t<=.01||t>=bt)continue;
+      const q=o.clone().addScaledVector(d,t).sub(P.o);if(Math.abs(q.dot(P.r))>P.hw||q.dot(P.u)<0||q.dot(P.u)>P.h)continue;best=P;bt=t;}
+    if(!best)break;if(best.legacy||best.dst.legacy)return null;// the old kind of door (C and A): no aiming through it
+    const nd=d.clone().applyQuaternion(best.q),no=o.clone().addScaledVector(d,bt).applyMatrix4(best.T).addScaledVector(nd,.02);
+    rayT.set(no,nd);rayT.far=60;(via=via||[]).push(best);h=null;}
+  if(!h)return null;
+  const n=h.face.normal.clone();if(h.instanceId!==undefined){const m=new THREE.Matrix4();h.object.getMatrixAt(h.instanceId,m);n.transformDirection(m);}
+  n.transformDirection(h.object.matrixWorld);if(n.dot(rayT.ray.direction)>0)n.negate();
+  const a=[0,1,2].reduce((p,q)=>Math.abs(n.getComponent(q))>Math.abs(n.getComponent(p))?q:p),sg=Math.sign(n.getComponent(a))||1;
+  return {h,a,sg,nn:new THREE.Vector3().setComponent(a,sg),via};}
+function ringPulse(p,n){pulse.position.copy(p).addScaledVector(n,.02);pulse.lookAt(p.clone().add(n));pulseT=0;}
+function pulseStep(){if(pulseT<1){pulseT=Math.min(1,pulseT+1/36);pulse.scale.setScalar(1+pulseT*2.5);pulse.material.opacity=.8*(1-pulseT);}}
+function aimUpdate(){if(--aimT>0)return;aimT=4;
+  if(pl.fly||(!locked&&!aimXY)){aimRing.visible=false;return;}
+  const t=tpHit(locked?new THREE.Vector2(0,0):ndcOf(aimXY[0],aimXY[1]));if(!t||t.h.distance<1.2){aimRing.visible=false;return;}
+  aimRing.position.copy(t.h.point).addScaledVector(t.nn,.015);aimRing.lookAt(t.h.point.clone().add(t.nn));aimRing.visible=true;
+  aimRing.scale.setScalar(.7+Math.min(1.6,t.h.distance*.06));}
+function teleport(sx,sy){if(pl.fly)return;if(pl.free){pl.free=false;$('flyB').classList.remove('on');pl.vel.set(0,0,0);}const t=tpHit(ndcOf(sx,sy));if(!t){flash('Tamo se ne može');return;}
+  const p=t.h.point;if(p.length()>PR+.5){flash('Tamo se ne može');return;}
+  const w=worldOf(t.a,t.sg),up=t.nn.clone(),old=pl.world;pl.world=w;
+  const c=p.clone().addScaledVector(up,H/2+.03);const ok=freeSpot(c,up);pl.world=old;
+  if(!ok){flash('Tamo se ne može');return;}
+  const qS=cam.quaternion.clone(),u0=upV(old),from=pl.c.clone(),D=from.distanceTo(c);
+  // through doors: fly towards where the target is seen (on this side of the doors) and cross over on the way
+  let to=c,u1=up.clone();if(t.via){const M=new THREE.Matrix4();for(const P of t.via)M.premultiply(P.T);const Mi=M.clone().invert(),qi=new THREE.Quaternion().setFromRotationMatrix(Mi);
+    to=c.clone().applyMatrix4(Mi);u1=up.clone().applyQuaternion(qi);}
+  const D2=from.distanceTo(to);
+  pl.fly={from,to,w,t:0,T:Math.min(.75,.28+D2*.03),fov:cam.fov,qS,u0,u1,ph:0,s:0,pt:p.clone(),n:up.clone(),via:t.via?t.via.slice():null};aimRing.visible=false;}
+// the flight; returns true while it runs
+function flyStep(dt){const F=pl.fly;if(!F)return false;
+  if(F.ph===0){F.t=Math.min(1,F.t+dt/F.T);const t=F.t,e=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;const pc=pl.c.clone();pl.c.lerpVectors(F.from,F.to,e);
+    if(F.via&&F.via.length){const P=F.via[0];if(pc.clone().sub(P.o).dot(P.n)>0&&pl.c.clone().sub(P.o).dot(P.n)<=0){
+      for(const v of [F.from,F.to,pl.c])v.applyMatrix4(P.T);F.qS.premultiply(P.q);F.u0.applyQuaternion(P.q);F.u1.applyQuaternion(P.q);
+      const nu=upV(pl.world).applyQuaternion(P.q),ax=[0,1,2].reduce((p,q)=>Math.abs(nu.getComponent(q))>Math.abs(nu.getComponent(p))?q:p);
+      pl.qBase.premultiply(P.q);pl.world=worldOf(ax,Math.sign(nu.getComponent(ax)));F.via.shift();}}
+    const s=Math.sin(Math.PI*t);cam.fov=F.fov*(1+.12*s);cam.updateProjectionMatrix();dashEl.style.opacity=(.9*s).toFixed(3);
+    const uu=F.u0.clone().lerp(F.u1,t*t).normalize();cam.position.copy(pl.c).addScaledVector(uu,EYEH-H/2);cam.quaternion.copy(F.qS);
+    if(F.t>=1){cam.fov=F.fov;cam.updateProjectionMatrix();dashEl.style.opacity=0;
+      // land: new floor, keep the look direction (pitch halved as in the Galerija)
+      if(F.w!==pl.world){pl.qBase.premultiply(new THREE.Quaternion().setFromUnitVectors(upV(pl.world),upV(F.w)));pl.world=F.w;}
+      const f=V(0,0,-1).applyQuaternion(F.qS).applyQuaternion(pl.qBase.clone().invert());
+      pl.yaw=Math.atan2(-f.x,-f.z);pl.pitch=0;// land looking straight ahead, level with the new floor
+      pl.vel.set(0,0,0);pl.camFrom.copy(F.qS);pl.blend=0;tpLock=1.6;prevOK=false;F.ph=1;F.s=0;ringPulse(F.pt,F.n);}
+    return true;}
+  F.s=Math.min(1,F.s+dt/.6);
+  qy.setFromAxisAngle(AXV[1],pl.yaw);qx.setFromAxisAngle(AXV[0],pl.pitch);const qE=pl.qBase.clone().multiply(qy).multiply(qx);
+  const e=1-Math.pow(1-F.s,3);cam.quaternion.slerpQuaternions(F.qS,qE,e);
+  cam.position.copy(pl.c).addScaledVector(F.u1,EYEH-H/2-.06*Math.sin(Math.PI*Math.min(1,F.s*1.6)));
+  if(F.s>=1)pl.fly=null;return true;}
+let flashT=0;function flash(t){$('hint').textContent=t;$('hint').classList.add('on');flashT=1.6;hintT=t;}
+const ease=t=>t*t*(3-2*t);
+// turn the view so that "forward" points along world direction d (keeps the current world)
+function faceDir(d){const loc=d.clone().applyQuaternion(pl.qBase.clone().invert());pl.yaw=Math.atan2(-loc.x,-loc.z);pl.pitch=0;}
+// ---------- passages: walk into one, come out of its pair ----------
+// t = trigger box for the player's centre, c = arrival centre, lat = sideways axis, out = facing on arrival
+// ---------- the two connected doors: you see where they lead and walk through without a jump ----------
+// each door has a frame: o on the floor at its middle, u its up, n into the room, r=u x n.
+// T maps the space in front of one door onto the space behind the other (turned round)
+const PORTALS=[];
+function doorFrame(o,u,n){const r=new THREE.Vector3().crossVectors(u,n);return new THREE.Matrix4().makeBasis(r,u,n).setPosition(o);}
+const RYPI=new THREE.Matrix4().makeRotationY(Math.PI),SZ=new THREE.Matrix4().makeScale(1,1,-1);
+// roll: the far side is turned half round about the door's own middle (what is up in one door is down in the other)
+function addOneWay(s,d,roll){const T=new THREE.Matrix4().multiplyMatrices(d.M,RYPI);
+  if(roll){const h=s.h/2;T.multiply(new THREE.Matrix4().makeTranslation(0,h,0)).multiply(new THREE.Matrix4().makeRotationZ(Math.PI)).multiply(new THREE.Matrix4().makeTranslation(0,-h,0));}
+  T.multiply(s.M.clone().invert());
+  PORTALS.push({...s,dw:d.w,T,q:new THREE.Quaternion().setFromRotationMatrix(T),dst:d,rt:null});}
+function addDoorPair(a,b,roll){addOneWay(a,b,roll);addOneWay(b,a,roll);}
+{const N={w:'D',o:V(10,0,2.85),u:V(0,1,0),n:V(0,0,-1),hw:.75,h:2.5,mesh:DOORMESH[0]},
+      W={w:'T',o:V(0,2.9,7.95),u:V(0,-1,0),n:V(1,0,0),hw:.75,h:2.5,mesh:DOORMESH[1]},
+      WD={w:'D',o:V(0,.4,7.95),u:V(0,1,0),n:V(1,0,0),hw:.75,h:2.5,mesh:DOORMESH[1],side:true};   // the same door from the chess floor
+ const fr=P=>{P.r=new THREE.Vector3().crossVectors(P.u,P.n);P.M=doorFrame(P.o,P.u,P.n);return P;};
+ for(const P of [N,W,WD])fr(P);
+ // the four arches and the high window: behind the stone wall is the same corner, turned half round about the
+ // vertical line in the middle of the arcade (x 7.775). Arch k leads out of arch 3-k; all share one view.
+ const AX=(AR.cs[0]+AR.cs[3])/2;
+ const amesh=new THREE.Mesh(new THREE.ShapeGeometry([...WALLHOLES.map(h=>archShape(h[0],h[1],h[2],h[3],h[4]))],16),dark);amesh.position.z=-.012;scene.add(amesh);
+ for(const h of WALLHOLES){const c=(h[0]+h[1])/2,src=fr({w:'D',o:V(c,h[2],0),u:V(0,1,0),n:V(0,0,1),hw:(h[1]-h[0])/2,h:h[3]-h[2],mesh:amesh,group:'arch'});
+  addOneWay(src,fr({w:'D',o:V(2*AX-c,h[2],0),u:V(0,1,0),n:V(0,0,1),hw:src.hw,h:src.h}));}
+ // the small door is a double door: from the inverted stair (world T) and from the chess floor (world D) it leads to the lower door;
+ // back through the lower door you come out on the stair side
+ addDoorPair(N,W);addOneWay(WD,N);
+ // a second pair: the floor under the main stair (seen from the inverted world as the end of the stair)
+ // and the underside of the inverted landing by the chess wall (a door standing on the chess wall)
+ const pane=(w,h,pos,rx)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),dark);m.position.copy(pos);m.rotation.x=rx;scene.add(m);return m;};
+ const F=fr({w:'T',edge:.3,o:V(7,-FT/2,3.5),u:V(0,0,1),n:V(0,1,0),hw:.75,h:2.5,mesh:pane(1.5,2.5,V(7,-FT/2,4.75),-Math.PI/2)}),
+       G=fr({w:'T',o:V(0,6,7.95),u:V(0,-1,0),n:V(1,0,0),hw:.75,h:2.5,mesh:DOORMESH[2]});
+ // for now both stay black and closed (Toni is deciding what they become): no pair, floor and wall solid
+  // the door at the top of the side stair (a hatch in the ceiling for world E) is joined to G: same size, as wide as stair 4
+ // a hatch in the stone wall for world S (the stone wall is its floor): step on it and drop through; come back out beside it
+ const U=fr({w:'Z',o:V(.12,9.1,0),u:V(1,0,0),n:V(0,0,1),hw:.75,h:2.5,mesh:DOORMESH[3]});// upright for world Z (chess wall floor): no turn, you walk straight on up the side stair
+ // 4.4: the shorter stair now stands in front of G, so G cannot be reached; both closed (black) until Toni decides
+ // 5.1: C is free again (black, closed). A is joined to the new door at the foot of the main stair: both lie in the
+ // floor, so the rigid rule needs no exception: drop through at the foot of the stair, come out of A still falling and
+ // land on the underside of the same stair (upside down); back up through A you rise out of the floor at the foot
+ const K=fr({w:'D',emerge:true,edge:.3,o:V(7,-FT/2,7+R3),u:V(0,0,1),n:V(0,1,0),hw:.75,h:2.5,mesh:pane(1.5,2.5,V(7,-FT/2,8.25+R3),-Math.PI/2)});
+ G.mesh.material=dark;U.mesh.material=dark;addDoorPair(F,K,true);}// 5.2: turned half round: the stair goes on down through the floor, upside down
+const portalMat=new THREE.ShaderMaterial({uniforms:{tex:{value:null},res:{value:new THREE.Vector2(1,1)}},side:THREE.DoubleSide,
+ vertexShader:`void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`uniform sampler2D tex;uniform vec2 res;void main(){gl_FragColor=texture2D(tex,gl_FragCoord.xy/res);}`});
+for(const P of PORTALS)if(P.side)P.mesh.userData.two=true;
+for(const P of PORTALS){P.mat=portalMat.clone();P.mat.uniforms.tex.value=null;P.mesh.material=P.mat;}
+let portalCool=0;const prevC=V();let prevOK=false;
+// any gravity, any way round: the door that fits your own up best takes you; its turn also turns your gravity
+function portalCheck(dt){const c=pl.c,up=upV(pl.world);
+  if(prevOK){let best=null,bs=-9;
+    for(const P of PORTALS){const d=c.clone().sub(P.o),d0=prevC.clone().sub(P.o);const a=d.dot(P.n),b=d0.dot(P.n);
+      if(b>0&&a<=0&&Math.abs(d.dot(P.r))<P.hw+(P.edge||.05)&&d.dot(P.u)>-.9&&d.dot(P.u)<P.h+.3){const sc=P.u.dot(up)+(P.w===pl.world?.01:0);if(sc>bs){bs=sc;best=P;}}}
+    // 4.9: one rule for every door: a rigid passage. Place, speed, view and gravity all go through the same
+    // fixed turn, nothing is set straight afterwards: as you go in, so you go on (falling, walking, flying)
+    if(best&&!(best.legacy||best.dst.legacy)){const P=best;pl.c.applyMatrix4(P.T);pl.vel.applyQuaternion(P.q);pl.qBase.premultiply(P.q);
+      if(!pl.free){const nu=up.clone().applyQuaternion(P.q);const ax=[0,1,2].reduce((p,q)=>Math.abs(nu.getComponent(q))>Math.abs(nu.getComponent(p))?q:p);
+        pl.world=worldOf(ax,Math.sign(nu.getComponent(ax)));}
+      // safety only: if the far side has no room for the body, find the nearest free spot along the door (rare)
+      if(hits(pl.c).length){const D=P.dst,s0=pl.c.clone();let ok=false;
+        for(let k=1;k<=24&&!ok;k++)for(const d of [D.u.clone().negate(),D.u,D.r,D.r.clone().negate()]){pl.c.copy(s0).addScaledVector(d,k*.05);if(!hits(pl.c).length){ok=true;break;}}
+        if(!ok)pl.c.copy(s0);}
+      if(P.dst.emerge&&pl.world==='D'&&!pl.free){pl.emerge=true;pl.emT=0;}
+      pl.camFrom.premultiply(P.q);prevC.copy(pl.c);return;}
+    if(best){const P=best;pl.c.applyMatrix4(P.T);
+      // doors of different size: come out inside the far door
+      {const D=P.dst,d=pl.c.clone().sub(D.o),dr=d.dot(D.r),du=d.dot(D.u),lim=Math.max(0,D.hw-HW-.03);
+       pl.c.addScaledVector(D.r,Math.max(-lim,Math.min(lim,dr))-dr).addScaledVector(D.u,Math.max(D.umin||0,Math.min(D.umax??D.h,du))-du);}pl.vel.applyQuaternion(P.q);pl.qBase.premultiply(P.q);
+      let nu=up.clone().applyQuaternion(P.q);
+      if(Math.abs(nu.dot(P.dst.n))>.7){pl.camFrom.copy(cam.quaternion);pl.qBase.premultiply(new THREE.Quaternion().setFromUnitVectors(nu,P.dst.u));nu=P.dst.u.clone();pl.blend=0;
+        const D=P.dst,dn=pl.c.clone().sub(D.o).dot(D.n);if(dn<HW+.06)pl.c.addScaledVector(D.n,HW+.06-dn);const du2=pl.c.clone().sub(D.o).dot(D.u);if(du2<H/2+.05)pl.c.addScaledVector(D.u,H/2+.05-du2);pl.vel.copy(D.n).multiplyScalar(1.5);}
+      // out of a door lying in a floor, upright for the far world: you rise out of it feet first, with your
+      // head the way you dived in (the world that walks on the stair's underside)
+      // out of a hatch lying in your own floor: you come up beside it, standing, facing away from it
+      else if(P.dst.rise){const D=P.dst,want=D.n.clone();pl.camFrom.copy(cam.quaternion);pl.qBase.premultiply(new THREE.Quaternion().setFromUnitVectors(nu,want));nu=want;pl.blend=0;
+        const dr=pl.c.clone().sub(D.o).dot(D.r);pl.c.copy(D.o).addScaledVector(D.u,D.h+.45).addScaledVector(D.r,dr).addScaledVector(D.n,H/2+.03);
+        pl.vel.set(0,0,0);pl.ground=true;}
+      else if(P.dst.dive){const D=P.dst,want=D.n.clone().negate();pl.camFrom.copy(cam.quaternion);pl.qBase.premultiply(new THREE.Quaternion().setFromUnitVectors(nu,want));nu=want;pl.blend=0;
+        const dn=pl.c.clone().sub(D.o).dot(D.n);if(dn<H/2+.1)pl.c.addScaledVector(D.n,H/2+.1-dn);
+        // no fall: stand straight away on the surface the new gravity pulls you to
+        {const ax=[0,1,2].reduce((p,q)=>Math.abs(want.getComponent(q))>Math.abs(want.getComponent(p))?q:p);pl.world=worldOf(ax,Math.sign(want.getComponent(ax)));}// hits() needs the new world's body shape
+        for(let k=0;k<120;k++){const t=pl.c.clone().addScaledVector(D.n,.05);if(hits(t).length)break;pl.c.copy(t);}
+        pl.vel.set(0,0,0);pl.ground=true;}
+      // a door that keeps your gravity: step clear of its plane and, if a step stands right behind it, up onto it
+      else{const D=P.dst,dn=pl.c.clone().sub(D.o).dot(D.n);if(dn<HW+.06)pl.c.addScaledVector(D.n,HW+.06-dn);
+        P.dst.settle=true;}
+      const ax=[0,1,2].reduce((p,q)=>Math.abs(nu.getComponent(q))>Math.abs(nu.getComponent(p))?q:p);
+      pl.world=worldOf(ax,Math.sign(nu.getComponent(ax)));if(P.dst.settle){P.dst.settle=false;for(let k=0;k<20&&hits(pl.c).length;k++)pl.c.addScaledVector(nu,.05);}if(pl.blend>0)pl.blend=1;else faceDir(P.dst.face||(Math.abs(P.dst.n.dot(nu))>.7?P.dst.u:P.dst.n));prevC.copy(pl.c);return;}}
+  // close to a door and going into it: slide gently to its middle so the frame does not catch you
+  for(const P of PORTALS){if(!(P.legacy||P.dst.legacy))continue;const d=c.clone().sub(P.o),dn=d.dot(P.n);if(dn<=0||dn>.9||pl.vel.dot(P.n)>-.1)continue;
+    const dr=d.dot(P.r),du=d.dot(P.u);if(Math.abs(dr)>P.hw+.4||du<-1||du>P.h+.4)continue;const k=Math.min(1,8*dt);const sv=c.clone();
+    if(Math.abs(P.r.dot(up))<.5){const lim=Math.max(0,P.hw-HW-.03);const t=Math.max(-lim,Math.min(lim,dr));c.addScaledVector(P.r,(t-dr)*k);}
+    if(Math.abs(P.u.dot(up))<.5){const lo=HW+.03,hi=Math.max(lo,P.h-HW-.03);const t=Math.max(lo,Math.min(hi,du));c.addScaledVector(P.u,(t-du)*k);}
+    if(hits(c).length)c.copy(sv);}
+  prevC.copy(pl.c);prevOK=true;}
+// render what each visible door shows, from the camera carried through the door
+const vcam=new THREE.PerspectiveCamera();vcam.matrixAutoUpdate=false;vcam.matrixWorldAutoUpdate=false;
+const frus=new THREE.Frustum(),pm=new THREE.Matrix4(),sph=new THREE.Sphere();
+function renderDoors(){const w=Math.max(2,Math.floor(rt.width*.6)),h=Math.max(2,Math.floor(rt.height*.6));
+  pm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);frus.setFromProjectionMatrix(pm);
+  const show=[];
+  for(const P of PORTALS){P.mesh.material=dark;
+    const toCam=cam.position.clone().sub(P.o);
+    sph.center.copy(P.o).addScaledVector(P.u,P.h/2);sph.radius=P.h*.75;
+    const mine=!P.mesh.userData.two||(P.side?pl.world!=='T':pl.world==='T');
+    P.on=mine&&toCam.dot(P.n)>0&&toCam.length()<35&&frus.intersectsSphere(sph);if(P.on)show.push(P);}
+  const groups={};
+  for(const P of show){if(P.group){if(groups[P.group]){P.rt=groups[P.group].rt;continue;}groups[P.group]=P;}
+    if(!P.rt||P.rt.width!==w||P.rt.height!==h){if(P.rt)P.rt.dispose();P.rt=new THREE.WebGLRenderTarget(w,h);}
+    vcam.projectionMatrix.copy(cam.projectionMatrix);vcam.projectionMatrixInverse.copy(cam.projectionMatrixInverse);
+    vcam.matrixWorld.multiplyMatrices(P.T,cam.matrixWorld);vcam.matrixWorldInverse.copy(vcam.matrixWorld).invert();
+    const D=P.dst;renderer.clippingPlanes=[new THREE.Plane(D.n.clone(),-D.n.dot(D.o)-.01)];
+    renderer.setRenderTarget(P.rt);renderer.render(scene,vcam);}
+  renderer.clippingPlanes=[];
+  for(const P of PORTALS)if(P.on){P.mesh.material=P.mat;P.mat.uniforms.tex.value=P.rt.texture;P.mat.uniforms.res.value.set(rt.width,rt.height);}}
+function spawn(){prevOK=false;pl.world='D';pl.qBase.identity();pl.blend=1;pl.block=null;pl.c.set(5.6,H/2+.01,10.2);pl.vel.set(0,0,0);pl.yaw=Math.PI/4;pl.pitch=.12;}
+spawn();
+// ---------- the planet's own gravity ----------
+// fall off an edge and the planet pulls you round it; you steer a little, land, walk on it and over its rim onto a floor
+const PG=7,RS=PR+H/2;               // pull towards the centre, centre height of a player standing on the planet
+const inCut=c=>c.x>0&&c.y>0&&c.z>0; // the eighth cut out of the planet: the room
+function setUp(n){const u=upV('P');pl.qBase.premultiply(new THREE.Quaternion().setFromUnitVectors(n,u));}
+function toPlanet(){const old=upV(pl.world);pl.world='P';pl.ground=false;pl.block=null;
+  const u=upV('P');pl.qBase.premultiply(new THREE.Quaternion().setFromUnitVectors(old,u));
+  if(pl.c.length()<RS)pl.c.setLength(RS);
+  // the swing: up and round the planet, in the direction you fell
+  const t=pl.vel.clone().addScaledVector(old,-3*Math.max(3,pl.vel.length()));t.addScaledVector(u,-t.dot(u)).normalize();
+  pl.vel.copy(t).multiplyScalar(Math.sqrt(PG*RS)*.92).addScaledVector(u,6);
+  pl.blend=1;tpLock=0;flash('Planet te vuče');}
+// back onto one of the three floors: near a floor's rim you step onto it, from high up you fall towards it
+function toFace(){const c=pl.c,a=[Math.abs(c.x),Math.abs(c.y),Math.abs(c.z)];
+  const near=Math.min(...a)<2.2;
+  const ax=near?a.indexOf(Math.min(...a)):a.indexOf(Math.max(...a));
+  const sg=ax===2?(c.z<0?-1:1):1,w=worldOf(ax,sg),u=upV('P'),nu=upV(w);
+  const nc=c.clone();
+  if(near){nc.setComponent(ax,sg*(H/2+.03));const o=[0,1,2].filter(k=>k!==ax);
+    for(const k of o)if(k!==2)nc.setComponent(k,Math.max(.3,nc.getComponent(k)));
+    const ip=Math.hypot(nc.getComponent(o[0]),nc.getComponent(o[1])),m=Math.min(1,(PR-.8)/ip);
+    for(const k of o)nc.setComponent(k,nc.getComponent(k)*m);}
+  pl.camFrom.copy(cam.quaternion);pl.world=w;
+  if(!freeSpot(nc,nu)){pl.world='P';return false;}
+  pl.c.copy(nc);pl.qBase.premultiply(new THREE.Quaternion().setFromUnitVectors(u,nu));
+  if(near){pl.vel.set(0,0,0);pl.blend=0;}else pl.blend=0;
+  pl.ground=false;prevOK=false;return true;}
+// the terrace at the top of the spiral meets the planet: walk off its end onto the planet, and back
+function terPos(c){const dx=c.x-TER.C.x,dz=c.z-TER.C.y;return {s:dx*TER.d.x+dz*TER.d.y,l:dx*TER.n.x+dz*TER.n.y};}
+function terraceToPlanet(){const t=terPos(pl.c);if(Math.abs(t.l)>TER.hw+.3||t.s<TER.sEnd+.15||t.s>TER.sEnd+2||pl.c.y<TER.top-.5)return false;
+  pl.camFrom.copy(cam.quaternion);const u=pl.c.clone().normalize();pl.qBase.premultiply(new THREE.Quaternion().setFromUnitVectors(V(0,1,0),u));
+  pl.world='P';if(pl.c.length()<RS)pl.c.setLength(RS);pl.vel.addScaledVector(u,-pl.vel.dot(u));pl.ground=true;pl.blend=0;pl.block=null;prevOK=false;return true;}
+function planetToTerrace(){const t=terPos(pl.c);if(Math.abs(t.l)>TER.hw+.1||t.s>TER.sEnd-.05||t.s<TER.sEnd-1.5||pl.c.y<TER.top-.2)return false;
+  pl.camFrom.copy(cam.quaternion);const u=upV('P');pl.qBase.premultiply(new THREE.Quaternion().setFromUnitVectors(u,V(0,1,0)));
+  pl.world='D';pl.c.y=TER.top+H/2+.02;pl.vel.y=0;pl.ground=true;pl.blend=0;pl.block=null;prevOK=false;return true;}
+function planetStep(dt){const c=pl.c;let u=upV('P');
+  if(planetToTerrace())return;
+  if(inCut(c)&&c.length()<PR+1.5&&toFace())return;
+  qy.setFromAxisAngle(AXV[1],pl.yaw);
+  fwd.set(0,0,-1).applyQuaternion(qy).applyQuaternion(pl.qBase);rgt.set(1,0,0).applyQuaternion(qy).applyQuaternion(pl.qBase);
+  fwd.addScaledVector(u,-fwd.dot(u)).normalize();rgt.addScaledVector(u,-rgt.dot(u)).normalize();
+  const mx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),mz=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
+  const want=fwd.clone().multiplyScalar(mz).addScaledVector(rgt,mx);if(want.lengthSq()>1)want.normalize();
+  if(pl.ground){const sp=(keys.ShiftLeft||keys.ShiftRight)?5.6:3.0;
+    const vH=pl.vel.clone().addScaledVector(u,-pl.vel.dot(u));vH.lerp(want.multiplyScalar(sp),1-Math.exp(-14*dt));
+    pl.vel.copy(vH);if(keys.Space)pl.vel.addScaledVector(u,6.2);}
+  else{pl.vel.addScaledVector(want,5*dt);if(keys.Space)pl.vel.addScaledVector(u,6*dt);
+    if(pl.vel.length()>22)pl.vel.setLength(22);}
+  pl.vel.addScaledVector(u,-PG*dt);
+  c.addScaledVector(pl.vel,dt);
+  pl.ground=false;
+  if(c.length()<=RS+.02&&!inCut(c)){c.setLength(RS);const vr=pl.vel.dot(upV('P'));if(vr<0)pl.vel.addScaledVector(upV('P'),-vr);pl.ground=true;}
+  if(c.length()<RS-2)c.setLength(RS);
+  setUp(u);
+  if(c.length()>PR+80)spawn();}
+// ---------- free flight: fly where you look, through everything; doors still take you ----------
+function freeStep(dt){
+  // Q and E roll the view left and right around the direction you look (to turn an upside-down view back)
+  {const rl=(keys.KeyE?1:0)-(keys.KeyQ?1:0);if(rl){qy.setFromAxisAngle(AXV[1],pl.yaw);qx.setFromAxisAngle(AXV[0],pl.pitch);
+    const f=V(0,0,-1).applyQuaternion(pl.qBase.clone().multiply(qy).multiply(qx));pl.qBase.premultiply(new THREE.Quaternion().setFromAxisAngle(f,rl*1.8*dt)).normalize();}}
+  qy.setFromAxisAngle(AXV[1],pl.yaw);qx.setFromAxisAngle(AXV[0],pl.pitch);
+  const q=pl.qBase.clone().multiply(qy).multiply(qx);
+  fwd.set(0,0,-1).applyQuaternion(q);rgt.set(1,0,0).applyQuaternion(q);const up=V(0,1,0).applyQuaternion(q);
+  // 5.5 on the computer: the wheel flies forward and back, W and S up and down, A and D left and right (as seen on screen)
+  const mx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),mz=(keys.ArrowUp?1:0)-(keys.ArrowDown?1:0),
+        mu=(keys.KeyW||keys.Space?1:0)-(keys.KeyS||keys.KeyC||keys.ControlLeft?1:0);
+  const want=fwd.clone().multiplyScalar(mz).addScaledVector(rgt,mx).addScaledVector(up,mu);if(want.lengthSq()>1)want.normalize();
+  want.multiplyScalar((keys.ShiftLeft||keys.ShiftRight)?16:6);
+  if(grabbing){pl.vel.set(0,0,0);}else{pl.vel.lerp(want,1-Math.exp(-(want.lengthSq()>0?4:1.2)*dt));pl.c.addScaledVector(pl.vel,dt);}
+  if(pl.c.length()>PR+110)pl.c.setLength(PR+110);
+  pl.ground=false;if(pl.world!=='P')portalCheck(dt);else prevOK=false;}
+// grab the space: while held, moving the mouse (or two fingers) pulls you through it; let go and you drift on
+let grabbing=false,grabT=0;const grabV=V();
+function grabStart(){grabbing=true;grabT=performance.now();grabV.set(0,0,0);pl.vel.set(0,0,0);}
+function grabMove(dx,dy,dz){if(!grabbing)return;const q=cam.quaternion,k=.025;
+  const d=V(-dx*k,dy*k,-dz).applyQuaternion(q);pl.c.add(d);
+  const now=performance.now(),dt=Math.max(.008,(now-grabT)/1000);grabT=now;grabV.lerp(d.multiplyScalar(1/dt),.5);}
+function grabEnd(){if(!grabbing)return;grabbing=false;if(performance.now()-grabT<120)pl.vel.copy(grabV).clampLength(0,14);}
+// 6.0 Kugla (orbit view): drag turns the planet round its centre, wheel or two fingers zoom, two fingers move the view
+const ORB={on:false,tgt:new THREE.Vector3(0,0,0),yaw:Math.PI/4,pitch:.5,dist:34};
+const orbEl=document.createElement('div');orbEl.id='orbit';document.body.appendChild(orbEl);
+function setOrbit(on){ORB.on=on;document.body.classList.toggle('orbit',on);$('orbB').classList.toggle('on',on);
+  if(on){for(const k in keys)keys[k]=false;if(document.exitPointerLock)document.exitPointerLock();}}
+{const pts=new Map();let pd=0,pm=null;
+ const two=()=>{const a=[...pts.values()];return{d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),m:{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2}};};
+ orbEl.addEventListener('pointerdown',e=>{orbEl.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===2){const t=two();pd=t.d;pm=t.m;}});
+ orbEl.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;
+   if(pts.size===1){ORB.yaw-=(e.clientX-p.x)*.006;ORB.pitch=Math.max(-1.5,Math.min(1.5,ORB.pitch+(e.clientY-p.y)*.006));p.x=e.clientX;p.y=e.clientY;return;}
+   p.x=e.clientX;p.y=e.clientY;if(pts.size!==2)return;const t=two();
+   if(pd>0)ORB.dist=Math.max(3,Math.min(90,ORB.dist*pd/Math.max(1,t.d)));
+   const k=ORB.dist*.0016,rt=new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld,0),upv=new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld,1);
+   ORB.tgt.addScaledVector(rt,-(t.m.x-pm.x)*k).addScaledVector(upv,(t.m.y-pm.y)*k);pd=t.d;pm=t.m;});
+ const end=e=>{pts.delete(e.pointerId);if(pts.size===2){const t=two();pd=t.d;pm=t.m;}};
+ orbEl.addEventListener('pointerup',end);orbEl.addEventListener('pointercancel',end);
+ orbEl.addEventListener('wheel',e=>{e.preventDefault();ORB.dist=Math.max(3,Math.min(90,ORB.dist*Math.exp(e.deltaY*.0012)));},{passive:false});
+ orbEl.addEventListener('contextmenu',e=>e.preventDefault());}
+function setFree(on){if(!on)grabEnd();if(on===pl.free)return;pl.free=on;$('flyB').classList.toggle('on',on);document.body.classList.toggle('flying',on);
+  $('looktip').textContent=on?'Povuci prstom za pogled, dva prsta vuku prostor, raširi ih za let naprijed':'Povuci prstom za pogled, dvaput dodirni plohu za skok na nju';
+  if(!on){// let go: the planet pulls you in and sets you down
+    const old=upV(pl.world);pl.camFrom.copy(cam.quaternion);pl.world='P';
+    pl.qBase.premultiply(new THREE.Quaternion().setFromUnitVectors(old,upV('P')));pl.vel.set(0,0,0);pl.blend=0;
+    if(pl.c.length()<RS&&!inCut(pl.c))pl.c.setLength(RS);}
+  else{pl.vel.set(0,0,0);flash('Slobodan let');}}
+// ---------- input ----------
+const keys={};let locked=false,started=false,drag=null;
+addEventListener('keydown',e=>{keys[e.code]=true;if(!started)return;
+  if(e.code==='KeyR'){setFree(false);spawn();}
+  if(e.code==='KeyF')setFree(!pl.free);
+  if(e.code==='KeyO')setOrbit(!ORB.on);
+  if(e.code==='KeyT')teleport(innerWidth/2,innerHeight/2);
+  if(e.code==='KeyI')$('info').classList.toggle('on');
+  if(e.code==='Space')e.preventDefault();});
+addEventListener('keyup',e=>{keys[e.code]=false;});
+function look(dx,dy){pl.yaw-=dx*.0023;pl.pitch=Math.max(-1.5,Math.min(1.5,pl.pitch-dy*.0023));}
+  // Zoom: mouse wheel on desktop, two-finger pinch on touch screens.
+  const clampZoom=v=>Math.max(28,Math.min(90,v));
+  function setZoom(v){cam.fov=clampZoom(v);cam.updateProjectionMatrix();}
+  renderer.domElement.addEventListener('wheel',e=>{
+    e.preventDefault();
+    // in free flight the wheel flies you along your view: roll forward = in, back = out; you glide and slow down
+    if(pl.free&&started){const dy=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?400:1);
+      const f=V(0,0,-1).applyQuaternion(cam.quaternion);pl.vel.addScaledVector(f,-dy*.03).clampLength(0,24);return;}
+    setZoom(cam.fov+e.deltaY*.045);
+  },{passive:false});
+  let pinchActive=false,pinchStartDistance=0,pinchStartFov=cam.fov;
+  const touchDistance=t=>{
+    const dx=t[0].clientX-t[1].clientX,dy=t[0].clientY-t[1].clientY;
+    return Math.hypot(dx,dy);
+  };
+  // only the fingers on the view count: a thumb on the joystick is not the second finger of a pinch
+  renderer.domElement.addEventListener('touchstart',e=>{
+    if(e.targetTouches.length>=2){
+      e.preventDefault();pinchActive=true;lookId=null;drag=null;
+      pinchStartDistance=touchDistance(e.targetTouches);pinchStartFov=cam.fov;
+      grab2={x:(e.targetTouches[0].clientX+e.targetTouches[1].clientX)/2,y:(e.targetTouches[0].clientY+e.targetTouches[1].clientY)/2,d:pinchStartDistance};if(pl.free)grabStart();
+    }
+  },{passive:false});
+  renderer.domElement.addEventListener('touchmove',e=>{
+    if(pinchActive&&e.targetTouches.length>=2){
+      e.preventDefault();
+      const ratio=touchDistance(e.targetTouches)/Math.max(1,pinchStartDistance);
+      if(pl.free&&grab2){// in flight two fingers hold the space: move them to pull yourself, spread them to pull closer
+        const x=(e.targetTouches[0].clientX+e.targetTouches[1].clientX)/2,y=(e.targetTouches[0].clientY+e.targetTouches[1].clientY)/2,d=touchDistance(e.targetTouches);
+        grabMove((x-grab2.x)*1.6,(y-grab2.y)*1.6,(d-grab2.d)*.03);grab2.x=x;grab2.y=y;grab2.d=d;}
+      else setZoom(pinchStartFov/ratio);
+    }
+  },{passive:false});
+  const stopPinch=()=>{pinchActive=false;pinchStartDistance=0;};
+  // in flight a short two-finger tap catches you onto the surface between the fingers
+  let grab2=null;
+  renderer.domElement.addEventListener('touchend',e=>{if(e.targetTouches.length<2){
+    grab2=null;grabEnd();stopPinch();}},{passive:true});
+  renderer.domElement.addEventListener('touchcancel',stopPinch,{passive:true});
+
+  // Mobile controls: left joystick for movement, drag anywhere else to look.
+  const stick=$('stick'),nub=$('nub');let stickId=null,lookId=null,stickVec={x:0,y:0},lastTap=null;
+  document.documentElement.style.touchAction='none';
+  document.body.style.touchAction='none';
+  renderer.domElement.style.touchAction='none';
+
+  function updateStick(e){
+    const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+    let dx=e.clientX-cx,dy=e.clientY-cy;const max=43,len=Math.hypot(dx,dy)||1;
+    if(len>max){dx=dx/len*max;dy=dy/len*max;}
+    nub.style.transform=`translate(${dx}px,${dy}px)`;
+    stickVec={x:dx/max,y:dy/max};
+    keys.KeyD=stickVec.x>.22;keys.KeyA=stickVec.x<-.22;
+    keys.KeyW=stickVec.y<-.22;keys.KeyS=stickVec.y>.22;
+  }
+  function releaseStick(){
+    stickId=null;nub.style.transform='translate(0,0)';stickVec={x:0,y:0};
+    keys.KeyW=keys.KeyA=keys.KeyS=keys.KeyD=false;
+  }
+  stick.addEventListener('pointerdown',e=>{
+    e.preventDefault();e.stopPropagation();stickId=e.pointerId;
+    try{stick.setPointerCapture(stickId);}catch(err){}
+    updateStick(e);
+  });
+  stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId){e.preventDefault();updateStick(e);}});
+  stick.addEventListener('pointerup',e=>{if(e.pointerId===stickId)releaseStick();});
+  stick.addEventListener('pointercancel',releaseStick);
+  stick.addEventListener('lostpointercapture',releaseStick);
+
+  document.addEventListener('pointerdown',e=>{
+    if(e.pointerType!=='touch'||!started||pinchActive)return;
+    if(e.target.closest('#stick')||e.target.closest('#bar')||e.target.closest('#start')||e.target.closest('#info'))return;
+    tap0={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId};
+    lookId=e.pointerId;drag=[e.clientX,e.clientY];e.preventDefault();
+  },{capture:true,passive:false});
+  document.addEventListener('pointermove',e=>{
+    if(!pinchActive&&e.pointerType==='touch'&&e.pointerId===lookId&&drag){
+      e.preventDefault();look(e.clientX-drag[0],e.clientY-drag[1]);
+      drag=[e.clientX,e.clientY];
+    }
+  },{capture:true,passive:false});
+  let tap0=null;
+  const endTouch=e=>{if(e.pointerId===lookId){lookId=null;drag=null;}
+    if(e.type!=='pointerup'||!tap0||e.pointerId!==tap0.id)return;const now=performance.now();
+    if(now-tap0.t<260&&Math.hypot(e.clientX-tap0.x,e.clientY-tap0.y)<12){
+      if(lastTap&&now-lastTap.t<380&&Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<45){lastTap=null;teleport(e.clientX,e.clientY);}
+      else lastTap={x:e.clientX,y:e.clientY,t:now};}
+    tap0=null;};
+  document.addEventListener('pointerup',endTouch,true);
+  document.addEventListener('pointercancel',endTouch,true);
+addEventListener('mousemove',e=>{if(grabbing){grabMove(locked?e.movementX:e.movementX,e.movementY,0);return;}if(locked)look(e.movementX,e.movementY);else if(drag){look(e.clientX-drag[0],e.clientY-drag[1]);drag=[e.clientX,e.clientY];}});
+renderer.domElement.addEventListener('dblclick',e=>{if(!started)return;e.preventDefault();teleport(e.clientX,e.clientY);});
+renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
+renderer.domElement.addEventListener('mousedown',e=>{if(e.button===2){if(started&&pl.free)grabStart();return;}if(!locked)drag=[e.clientX,e.clientY];});
+addEventListener('mouseup',e=>{drag=null;if(e.button===2)grabEnd();});
+document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;});
+$('start').addEventListener('click',e=>{
+  $('start').style.display='none';started=true;
+  if(!('ontouchstart' in window)&&e.pointerType!=='touch'){
+    try{const p=renderer.domElement.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(err){}
+  }
+});
+renderer.domElement.addEventListener('click',e=>{
+  if(started&&!locked&&!('ontouchstart' in window)&&e.pointerType!=='touch'){
+    try{const p=renderer.domElement.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(err){}
+  }
+});
+function setMode(m){U.uMode.value=m;document.querySelectorAll('#bar button[data-m]').forEach(b=>b.classList.toggle('on',+b.dataset.m===m));
+  hemi.intensity=m===0?1.0:.85;sun.intensity=m===0?2.8:2.3;
+  scene.background=null;}
+document.querySelectorAll('#bar button[data-m]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();setMode(+b.dataset.m);b.blur();}));
+$('infoB').addEventListener('click',e=>{e.stopPropagation();$('info').classList.add('on');if(document.pointerLockElement)document.exitPointerLock();});
+$('infoX').addEventListener('click',()=>$('info').classList.remove('on'));
+setMode(1);
+// light view for phones: no shadows, no outlines or shading in the post pass
+function setLight(on){U.uFx.value=on?0:1;sun.castShadow=!on;$('liteB').classList.toggle('on',on);}
+$('orbB').addEventListener('click',e=>{e.stopPropagation();setOrbit(!ORB.on);$('orbB').blur();});
+$('flyB').addEventListener('click',e=>{e.stopPropagation();setFree(!pl.free);$('flyB').blur();});
+$('liteB').addEventListener('click',e=>{e.stopPropagation();setLight(U.uFx.value>.5);$('liteB').blur();});
+setLight(matchMedia('(pointer:coarse)').matches);
+// a key held while the window loses focus would stay pressed: let go of everything
+const releaseKeys=()=>{for(const k in keys)keys[k]=false;};
+addEventListener('blur',releaseKeys);document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseKeys();});
+addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();makeRT();});
+// ---------- frame ----------
+const qy=new THREE.Quaternion(),qx=new THREE.Quaternion(),tmp=V(),fwd=V(),rgt=V();
+let last=performance.now(),hintT='';
+function step(dt){
+  if(portalCool>0)portalCool-=dt;if(tpLock>0)tpLock-=dt;
+  if(pl.free){freeStep(dt);return;}
+  // coming up out of the floor door at the foot of the main stair (you walked up the stair's underside): the steps
+  // carry on, so you rise smoothly to the floor and then stand on the door until you step off it
+  if(pl.emerge){const inK=pl.world==='D'&&Math.abs(pl.c.x-7)<.75+HW&&pl.c.z>7+R3-HW&&pl.c.z<9.5+R3+HW;
+    if(!inK){pl.emerge=false;KB[6]=['D','T','Z','S','E','J','P'];}
+    else if(pl.c.y<H/2-.01){pl.c.y=Math.min(H/2+.005,pl.c.y+3.2*dt);pl.vel.y=Math.max(0,pl.vel.y);pl.ground=true;}
+    else{pl.emT=(pl.emT||0)+dt;if(pl.c.y<H/2+.003)pl.c.y=H/2+.003;pl.vel.y=Math.max(0,pl.vel.y);KB[6]=['T','Z','S','E','J','P'];
+      // 5.6: the door holds you only while you rise; standing, it is open again (a moment's grace to step on)
+      if(pl.emT>.45){pl.emerge=false;pl.emT=0;KB[6]=['D','T','Z','S','E','J','P'];}}}
+  // the view always stands straight on the floor: no tilt left over from flight or a turn
+  {const a=V(0,1,0).applyQuaternion(pl.qBase),u=upV(pl.world);if(a.dot(u)<.99999){if(a.dot(u)<.98){pl.camFrom.copy(cam.quaternion);pl.blend=0;}
+    pl.qBase.premultiply(new THREE.Quaternion().setFromUnitVectors(a,u)).normalize();}}
+  // after a fall or a long jump: land looking straight ahead, level with the floor
+  if(pl.ground){if(pl.air>.6&&!pl.fly&&Math.abs(pl.pitch)>.02){pl.camFrom.copy(cam.quaternion);pl.blend=0;pl.pitch=0;}pl.air=0;}else pl.air=(pl.air||0)+dt;
+  if(pl.world==='P'){planetStep(dt);return;}
+  const upAx=WORLDS[pl.world].ax,sg=WORLDS[pl.world].s,up=upV(pl.world);pl.block=null;
+  qy.setFromAxisAngle(AXV[1],pl.yaw);
+  fwd.set(0,0,-1).applyQuaternion(qy).applyQuaternion(pl.qBase);rgt.set(1,0,0).applyQuaternion(qy).applyQuaternion(pl.qBase);
+  let mx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),mz=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
+  const sp=(keys.ShiftLeft||keys.ShiftRight)?5.6:3.0;
+  const want=fwd.clone().multiplyScalar(mz).addScaledVector(rgt,mx);if(want.lengthSq()>1)want.normalize();want.multiplyScalar(sp);
+  const vUp=pl.vel.dot(up);const vH=pl.vel.clone().addScaledVector(up,-vUp);
+  vH.lerp(want,1-Math.exp(-(pl.ground?14:3)*dt));
+  let nu=vUp-19*dt;if(pl.ground&&keys.Space)nu=6.2;
+  pl.vel.copy(vH).addScaledVector(up,nu);
+  // integrate in substeps
+  const n=Math.ceil(pl.vel.length()*dt/.2)||1;
+  for(let s=0;s<n;s++){for(let a=0;a<3;a++)if(a!==upAx)moveH(a,pl.vel.getComponent(a)*dt/n);
+    const hit=moveAxis(upAx,pl.vel.getComponent(upAx)*dt/n);
+    if(hit){if(pl.vel.getComponent(upAx)*sg<0)pl.ground=true;pl.vel.setComponent(upAx,0);}}
+  // ground probe
+  const save=pl.c.clone();pl.c.setComponent(upAx,pl.c.getComponent(upAx)-sg*.04);pl.ground=hits(pl.c).length>0;pl.c.copy(save);
+  if(pl.ground&&mz>0&&pl.pitch>.42&&pl.blend>=1&&tpLock<=0&&pl.block&&pl.block.a!==upAx)wallWalk();
+  portalCheck(dt);
+  if(pl.world==='D'&&terraceToPlanet())return;
+  // fallen past the floor's own plane at its edge, or flown far up: the planet takes over
+  const W2=WORLDS[pl.world];if(!pl.ground&&!pl.emerge&&((W2.s>0&&pl.c.getComponent(W2.ax)<-.3)||pl.c.length()>PR+4))toPlanet();
+}
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;U.uTime.value=now/1000;
+  const flying=flyStep(dt);
+  if(!flying&&started&&!ORB.on&&!$('info').classList.contains('on'))step(dt);
+  if(window.__catTick&&!$('info').classList.contains('on'))window.__catTick(dt);
+  if(pl.blend<1)pl.blend=Math.min(1,pl.blend+dt/.7);
+  // camera
+  if(!flying){const up=upV(pl.world);
+  const eye=pl.c.clone().addScaledVector(up,EYEH-H/2);
+  // the eye leads the body: never let it slip through a door before the body does (you would see inside the wall)
+  // 5.9: the body stands across a door (head through the floor door, feet on the stair's underside): the eye is
+  // already on the far side, so it looks out there, carried through the door; it never sits inside the floor
+  let thru=null;
+  for(const P of PORTALS){const dc=pl.c.clone().sub(P.o),de=eye.clone().sub(P.o);const a=dc.dot(P.n),b=de.dot(P.n);
+    if(!P.legacy&&!P.dst.legacy&&a>0&&b<-.02&&Math.abs(de.dot(P.r))<P.hw&&de.dot(P.u)>0&&de.dot(P.u)<P.h){thru=P;break;}
+    if(a>0&&b<.06&&Math.abs(de.dot(P.r))<P.hw+.6&&de.dot(P.u)>-1&&de.dot(P.u)<P.h+1)eye.addScaledVector(P.n,.06-b);}
+  cam.position.copy(eye);
+  qy.setFromAxisAngle(AXV[1],pl.yaw);qx.setFromAxisAngle(AXV[0],pl.pitch);
+  cam.quaternion.copy(pl.qBase).multiply(qy).multiply(qx);if(pl.blend<1)cam.quaternion.copy(pl.camFrom.clone().slerp(cam.quaternion,ease(pl.blend)));
+  if(thru){cam.position.applyMatrix4(thru.T);cam.quaternion.premultiply(thru.q);}
+  if(started&&!ORB.on)aimUpdate();}
+  // 6.0 Kugla: the camera leaves the body and circles the planet, like a model in a GLB viewer
+  if(ORB.on){const cp=Math.cos(ORB.pitch);cam.position.set(ORB.tgt.x+ORB.dist*cp*Math.sin(ORB.yaw),ORB.tgt.y+ORB.dist*Math.sin(ORB.pitch),ORB.tgt.z+ORB.dist*cp*Math.cos(ORB.yaw));
+    cam.up.set(0,1,0);cam.lookAt(ORB.tgt);if(aimRing)aimRing.visible=false;}
+  pulseStep();
+  // people
+  for(const p of PEOPLE){const u=p.userData;let pos=u.a,head=u.head,sw=0;
+    if(u.b!==u.a){const T=u.a.distanceTo(u.b)/Math.max(.01,u.speed);const ph=((now/1000+u.ph*3)%(2*T))/T;const f=ph<1?ph:2-ph;pos=u.a.clone().lerp(u.b,ease(f));
+      const d=u.b.clone().sub(u.a);if(ph>=1)d.negate();const loc=d.clone().applyQuaternion(u.q.clone().invert());head=Math.atan2(-loc.x,-loc.z);
+      sw=Math.sin(now/1000*5.5+u.ph)*.45*Math.min(1,Math.min(f,1-f)*8);}
+    else sw=Math.sin(now/1000*.7+u.ph)*.04;
+    p.position.copy(pos);p.quaternion.copy(u.q).multiply(qy.setFromAxisAngle(AXV[1],head));
+    if(u.l1){u.l1.rotation.x=sw;u.l2.rotation.x=-sw;u.a1.rotation.x=-sw*.8;u.a2.rotation.x=sw*.8;}}
+  // hud
+  const h='';
+  if(flashT>0){flashT-=dt;}else if(h!==hintT){hintT=h;$('hint').textContent=h;$('hint').classList.toggle('on',!!h);}
+  $('world').textContent=ORB.on?'Kugla: pogled izvana':pl.free?'Slobodan let':WORLDS[pl.world].name;
+  cam.updateMatrixWorld();renderer.shadowMap.needsUpdate=true;renderDoors();
+  renderer.setRenderTarget(rt);renderer.render(scene,cam);renderer.setRenderTarget(null);renderer.render(postScene,postCam);
+  requestAnimationFrame(frame);}
+$('load').remove();
+requestAnimationFrame(frame);
+window.__ek={setOrbit:o=>setOrbit(o),ORB,COL,setFree,grabStart:()=>grabStart(),grabMove:(a,b,c)=>grabMove(a,b,c),grabEnd:()=>grabEnd(),planetStep,toPlanet,toFace,flyStep,tpHit,aimRing,scene,RAILS,BAL,COLS,teleport,wallWalk,step,keys,hits,PEOPLE,PORTALS,pl,spawn,setMode,setLight,faceDir,V,cam,render:()=>frame(performance.now()),start:()=>{started=true;$('start').style.display='none';}};
+}
+</script>
+<script type="module" src="macka.js"></script>
+</body>
+</html>
