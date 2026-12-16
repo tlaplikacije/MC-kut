@@ -2,7 +2,7 @@
 <html lang="hr">
 <head>
 <meta charset="utf-8">
-<title>MC kut u sferi 6.2</title>
+<title>MC kut u sferi 6.3</title>
 <meta name="claude:search" content="MC kut u sferi: Escherov kut s tri plohe (šahovski pod, šahovski zid i kameni zid) usađen u planet iz kojeg je izrezana osmina. Stubišta po kojima se hoda u više smjerova gravitacije, prolazi kroz vrata, kroz lukove arkade isti kut okrenut, u boji.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -53,7 +53,7 @@ body.orbit #stick{display:none}
   <div id="stick"><div id="nub"></div></div>
   <div id="looktip">Povuci prstom za pogled, dvaput dodirni plohu za skok na nju</div>
 </div>
-<div id="hud"><b>MC kut u sferi 6.2</b><span id="world"></span></div>
+<div id="hud"><b>MC kut u sferi 6.3</b><span id="world"></span></div>
 <div id="hint"></div>
 <div id="keys">WASD hodanje · miš gledanje · razmak skok · Shift trk · dvoklik teleport na bilo koju plohu · uz zid pogledaj gore i hodaj · padneš li s ruba, planet te privuče: u letu WASD upravlja, razmak diže · F slobodan let (kotačić miša naprijed i natrag, W i S gore i dolje, A i D lijevo i desno, Q i E okreću pogled lijevo i desno, miš gledanje, drži desni gumb i vuci prostor) · O kugla · R povratak · Esc pauza</div>
 <div id="bar"><button id="flyB" title="Slobodan let (tipka F)">Let</button><button id="orbB" title="Kugla: gledaj cijeli planet izvana i okreći ga (tipka O)">Kugla</button><button id="catB" title="Crna mačka: uključi ili isključi">Mačka</button><button id="liteB" title="Lagani prikaz za mobitel: bez sjena i obrisa">Lagano</button><button id="infoB" aria-label="Informacije">i</button></div>
@@ -75,7 +75,7 @@ body.orbit #stick{display:none}
 </div></div>
 <div id="info"><div>
 <h2>MC kut u sferi</h2>
-<p>Verzija 6.2</p>
+<p>Verzija 6.3</p>
 <p>Datum: 16. 12. 2026.</p>
 <p>Autor: Toni Lončar</p>
 <p>Kontakt: TLaplikacije@gmail.com</p>
@@ -632,6 +632,8 @@ function cutBoxes(list,h){const out=[];for(const b of list){
  for(const h of [[6,-.6,3.25,8,.01,6.45],[6,-.6,7+R3-.25,8,.01,9.75+R3]])/* 5.6: holes a body half wider than the doors: you drop as soon as your middle is over the door */{const k=cutBoxes(COL,h);COL.length=0;COL.push(...k);}
  {const k=cutBoxes(COL,holeD);COL.length=0;COL.push(...k);}
  }
+{const k=cutBoxes(COL,[-.5,3.5,7.2,0,6,8.7]);COL.length=0;COL.push(...k);}// 6.3: door G open
+{const k=cutBoxes(WALLCOL,[.12,8.35,-.1,2.62,9.85,.1]);WALLCOL.length=0;WALLCOL.push(...k);}// 6.3: door C (U) open
 for(const b of WALLCOL)COL.push(b);
 // 4.8: door C (stone wall, top of the side stair) is joined to door A (floor under the main stair): holes in both.
 // The floor under A stays solid for every world but T (the world that walks on the stair's underside).
@@ -833,7 +835,10 @@ function addDoorPair(a,b,roll){addOneWay(a,b,roll);addOneWay(b,a,roll);}
  // floor, so the rigid rule needs no exception: drop through at the foot of the stair, come out of A still falling and
  // land on the underside of the same stair (upside down); back up through A you rise out of the floor at the foot
  const K=fr({w:'D',emerge:true,edge:.3,o:V(7,-FT/2,7+R3),u:V(0,0,1),n:V(0,1,0),hw:.75,h:2.5,mesh:pane(1.5,2.5,V(7,-FT/2,8.25+R3),-Math.PI/2)});
- G.mesh.material=dark;U.mesh.material=dark;addDoorPair(F,K,true);}// 5.2: turned half round: the stair goes on down through the floor, upside down
+ addDoorPair(F,K,true);
+ // 6.3: the last two black doors joined: G (chess wall behind the inverted stair, upright for the ceiling world) and
+ // C = U (stone wall at the top of the side stair, upright for the chess wall world). Both upright: a rigid passage, no turn
+ addDoorPair(G,U);}// 5.2: turned half round: the stair goes on down through the floor, upside down
 const portalMat=new THREE.ShaderMaterial({uniforms:{tex:{value:null},res:{value:new THREE.Vector2(1,1)}},side:THREE.DoubleSide,
  vertexShader:`void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`uniform sampler2D tex;uniform vec2 res;void main(){gl_FragColor=texture2D(tex,gl_FragCoord.xy/res);}`});

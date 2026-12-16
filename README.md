@@ -2,7 +2,7 @@
 
 Escherov kut s tri plohe (šahovski pod, šahovski zid i kameni zid) usađen u planet iz kojeg je izrezana osmina. Hodaš po stubištima u više smjerova gravitacije, prolaziš kroz spojena vrata, letiš, gledaš cijelu kuglu izvana. Na plohama živi crna mačka.
 
-Verzija 6.2 · 16. 12. 2026.
+Verzija 6.3 · 16. 12. 2026.
 
 ## Pokretanje
 
