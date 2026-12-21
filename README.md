@@ -4,9 +4,16 @@ Escherov kut s tri plohe (šahovski pod, šahovski zid i kameni zid) usađen u p
 
 Verzija 6.3 · 16. 12. 2026.
 
+## Dvije aplikacije u repozitoriju
+
+- **MC kut u sferi** (6.3): `index.html` i `macka.js` u glavnoj mapi. Na GitHub Pages: adresa repozitorija.
+- **MC Galerija** (6.8): mapa `galerija/` (`galerija/index.html` i `galerija/macka.js`). Na GitHub Pages: ista adresa s dodatkom `/galerija/`.
+
+Obje su potpuno odvojene: svaka ima svoju mačku i ne dijele datoteke.
+
 ## Pokretanje
 
-Aplikacija je `index.html` sa susjednom datotekom `macka.js`. Treba je otvoriti preko web poslužitelja (na primjer GitHub Pages), jer preglednik ne učitava module s diska.
+Svaka aplikacija je `index.html` sa susjednom datotekom `macka.js`. Treba je otvoriti preko web poslužitelja (na primjer GitHub Pages), jer preglednik ne učitava module s diska.
 
 ## Upravljanje
 
