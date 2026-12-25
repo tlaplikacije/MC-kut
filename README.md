@@ -7,7 +7,7 @@ Verzija 6.3 · 16. 12. 2026.
 ## Dvije aplikacije u repozitoriju
 
 - **MC kut u sferi** (6.3): `index.html` i `macka.js` u glavnoj mapi. Na GitHub Pages: adresa repozitorija.
-- **MC Galerija** (6.9): mapa `galerija/` (`galerija/index.html` i `galerija/macka.js`). Na GitHub Pages: ista adresa s dodatkom `/galerija/`.
+- **MC Galerija** (7.0): mapa `galerija/` (`galerija/index.html`, `galerija/macka.js` i `galerija/iluzije.js`, Dvorana iluzija koja se učita tek kad se priđe vratima). Na GitHub Pages: ista adresa s dodatkom `/galerija/`.
 
 Obje su potpuno odvojene: svaka ima svoju mačku i ne dijele datoteke.
 
