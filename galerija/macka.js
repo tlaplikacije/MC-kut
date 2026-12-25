@@ -408,18 +408,17 @@ function initCat(D){
  let SA,SB;
  cat.position.set(4.5,0,22.5);
  const frus=new THREE.Frustum,pm=new THREE.Matrix4,sph=new THREE.Sphere;
- window.__catTick=dt=>{dt=Math.min(dt,.05);step(dt);
-  cat.rotation.y=C.heading;
+ window.__catTick=dt=>{dt=Math.min(dt,.05);const ext=window.__macka.ext;let rate=1;if(ext)rate=ext(dt,cat,C,shadow);else{step(dt);cat.rotation.y=C.heading}   // ext: drugi prostor (Amesova soba) vodi mačku
   cam.updateMatrixWorld();pm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);frus.setFromProjectionMatrix(pm);sph.set(cat.position,.6);cat.visible=frus.intersectsSphere(sph);
-  C.t+=dt;C.pt+=dt;if(C.k<1)C.k=Math.min(1,C.k+dt/C.dur);
-  const sh=SH[C.st]||SH.stoji;shadow.scale.set(sh[0],sh[1],1);shadow.position.set(cat.position.x,.004,cat.position.z);shadow.rotation.z=C.heading;
+  C.t+=dt*rate;C.pt+=dt*rate;if(C.k<1)C.k=Math.min(1,C.k+dt/C.dur);
+  const sh=SH[C.st]||SH.stoji;shadow.scale.set(sh[0],sh[1],1);if(!ext){shadow.position.set(cat.position.x,.0095,cat.position.z);shadow.rotation.z=C.heading}
   if(!cat.visible)return;
   evalState(rig,C.st,C.t);
   if(C.k<1&&C.prev){SB=snap(rig);evalState(rig,C.prev,C.pt);SA=snap(rig);const e=C.k<.5?4*C.k**3:1-(-2*C.k+2)**3/2;blendSnap(rig,SA,SB,e)}
   overlays(dt);rig.mesh.updateMatrixWorld(!0);
   const lo=lowest(rig,9).y,want=GROUND-lo;C.yOff+=(want-C.yOff)*Math.min(1,dt*20);if(lo+C.yOff<GROUND)C.yOff=want;
   rig.list[0].position.y+=C.yOff;rig.mesh.updateMatrixWorld(!0)};
- window.__macka={cat,C,rig,setState,free};
+ window.__macka={cat,C,rig,setState,free,shadow,ext:null};
  }}
 }
 
